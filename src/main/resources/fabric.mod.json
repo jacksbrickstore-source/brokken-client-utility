@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "name": "Brokken Client Utility",
+  "id": "brokken-utility",
+  "version": "${version}",
+  "description": "The Brokken menu with every module from Meteor Client and Wurst Client. Free and open source software under the GPL v3. Built on Meteor Client and Wurst Client, and not made or endorsed by either team.",
+  "authors": [
+    "Brokken Client"
+  ],
+  "contact": {
+    "homepage": "https://brokkenclient.pages.dev",
+    "discord": "https://discord.gg/zemCc842MX"
+  },
+  "license": "GPL-3.0-only",
+  "icon": "assets/brokken-utility/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "main": [
+      "net.wurstclient.WurstInitializer"
+    ],
+    "client": [
+      "meteordevelopment.meteorclient.MeteorClient"
+    ],
+    "modmenu": [
+      "meteordevelopment.meteorclient.modintegration.ModMenuIntegration"
+    ]
+  },
+  "mixins": [
+    "meteor-client.mixins.json",
+    "meteor-client-baritone.mixins.json",
+    "meteor-client-indigo.mixins.json",
+    "meteor-client-sodium.mixins.json",
+    "meteor-client-lithium.mixins.json",
+    "meteor-client-metallum.mixins.json",
+    "wurst.mixins.json"
+  ],
+  "accessWidener": "brokken-utility.classtweaker",
+  "custom": {
+    "brokken-utility:build_number": "",
+    "brokken-utility:color": "151,112,255",
+    "modmenu": {
+      "links": {
+        "modmenu.discord": "https://discord.gg/zemCc842MX",
+        "Meteor Client": "https://github.com/MeteorDevelopment/meteor-client",
+        "Wurst Client": "https://github.com/Wurst-Imperium/Wurst7"
+      }
+    },
+    "badoptimizations:cache_hooks": {
+      "lightmap": "meteordevelopment.meteorclient.modintegration.BadOptimizationsHook"
+    }
+  },
+  "depends": {
+    "java": ">=25",
+    "minecraft": "~26.4",
+    "fabricloader": ">=0.20.1",
+    "fabric-api": "*"
+  },
+  "breaks": {
+    "optifabric": "*",
+    "feather": "*",
+    "origins": "*",
+    "sodium": "<0.9.1",
+    "morechathistory": "*",
+    "lithium": "<0.22.1",
+    "wi_zoom": "*",
+    "wi-zoom": "*",
+    "vulkanmod": "*"
+  },
+  "contributors": [
+    "MineGame159, squidoodly, seasnail and the Meteor Client contributors",
+    "Alexander01998 and the Wurst Client contributors"
+  ],
+  "provides": [
+    "meteor-client",
+    "wurst"
+  ]
+}
