@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.commands;
 
@@ -14,7 +16,7 @@ public final class UnbindCmd extends Command
 {
 	public UnbindCmd()
 	{
-		super("unbind", "Shortcut for '.binds remove'.", ".unbind <key>",
+		super("unbind", "Shortcut for '.binds remove'.", ",unbind <key>",
 			"Use .binds for more options.");
 	}
 	

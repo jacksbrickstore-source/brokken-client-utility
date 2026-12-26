@@ -1,10 +1,13 @@
 /*
  * This file is part of the Meteor Client distribution (https://github.com/MeteorDevelopment/meteor-client).
  * Copyright (c) Meteor Development.
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 
 package meteordevelopment.meteorclient.gui.tabs;
 
+import brokken.utility.gui.AboutTab;
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
 import meteordevelopment.meteorclient.gui.tabs.builtin.*;
 import meteordevelopment.meteorclient.pathing.PathManagers;
@@ -33,6 +36,8 @@ public class Tabs {
         if (PathManagers.get().getSettings().get().sizeGroups() > 0) {
             add(new PathManagerTab());
         }
+
+        add(new AboutTab());
     }
 
     public static void add(Tab tab) {

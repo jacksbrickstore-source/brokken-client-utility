@@ -1,6 +1,8 @@
 /*
  * This file is part of the Meteor Client distribution (https://github.com/MeteorDevelopment/meteor-client).
  * Copyright (c) Meteor Development.
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 
 package meteordevelopment.meteorclient.settings;
@@ -49,7 +51,7 @@ public class StringSetting extends Setting<String> {
 
     @Override
     public String load(CompoundTag tag) {
-        set(tag.getStringOr("value", ""));
+        set(tag.getStringOr("value", "").replace("{meteor.", "{brokken."));
 
         return get();
     }

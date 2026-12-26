@@ -25,8 +25,8 @@ import net.wurstclient.settings.Setting;
 public final class WurstModule extends Module {
     public final Feature feature;
 
-    WurstModule(Category category, Feature feature, String title) {
-        super(category, "wurst-" + feature.getName().toLowerCase().replace(' ', '-'), title, "", searchAliases(feature));
+    WurstModule(Category category, Feature feature, String name, String title) {
+        super(category, name, title, "", searchAliases(feature));
         this.feature = feature;
         this.autoSubscribe = false;
     }
@@ -99,14 +99,14 @@ public final class WurstModule extends Module {
         CompoundTag tag = super.toTag();
         JsonObject saved = new JsonObject();
         for (Setting setting : feature.getSettings().values()) saved.add(setting.getName(), setting.toJson());
-        tag.putString("wurstSettings", saved.toString());
+        tag.putString("extraSettings", saved.toString());
         return tag;
     }
 
     @Override
     public Module fromTag(CompoundTag tag) {
         CompoundTag copy = tag.copy();
-        if (followsProfiles()) loadSettings(tag.getStringOr("wurstSettings", ""));
+        if (followsProfiles()) loadSettings(tag.getStringOr("extraSettings", ""));
         else copy.putBoolean("active", isActive());
         return super.fromTag(copy);
     }

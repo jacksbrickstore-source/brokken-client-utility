@@ -74,7 +74,7 @@ public enum WurstClient
 	
 	public void initialize()
 	{
-		System.out.println("Starting the Wurst modules...");
+		System.out.println("Starting the Brokken modules...");
 		
 		MC = Minecraft.getInstance();
 		IMC = (IMinecraft)MC;
@@ -133,16 +133,23 @@ public enum WurstClient
 	private Path createWurstFolder()
 	{
 		Path dotMinecraftFolder = MC.gameDirectory.toPath().normalize();
-		Path wurstFolder = dotMinecraftFolder.resolve("brokken-utility").resolve("wurst");
+		Path wurstFolder = dotMinecraftFolder.resolve("brokken-utility").resolve("extra");
 		
 		try
 		{
+			// Version 1.0.0 used another folder name
+			Path oldFolder = wurstFolder.resolveSibling("wurst");
+			if(Files.isDirectory(oldFolder) && Files.notExists(wurstFolder))
+				Files.move(oldFolder, wurstFolder);
+			
 			Files.createDirectories(wurstFolder);
+			Files.deleteIfExists(
+				wurstFolder.resolve("autobuild").resolve("Brokken.json"));
 			
 		}catch(IOException e)
 		{
 			throw new RuntimeException(
-				"Couldn't create .minecraft/wurst folder.", e);
+				"Couldn't create .minecraft/brokken-utility/extra folder.", e);
 		}
 		
 		return wurstFolder;

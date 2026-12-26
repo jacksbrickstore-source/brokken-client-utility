@@ -1,6 +1,8 @@
 /*
  * This file is part of the Meteor Client distribution (https://github.com/MeteorDevelopment/meteor-client).
  * Copyright (c) Meteor Development.
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 
 package meteordevelopment.meteorclient.renderer;
@@ -179,8 +181,8 @@ public class MeshRenderer {
             GpuBufferSlice meshData = MeshUniforms.write(RenderUtils.projection, RenderSystem.getModelViewStack());
 
             try (RenderPass pass = (depthAttachment != null && pipeline.wantsDepthTexture()) ?
-                encoder.createRenderPass(() -> "Meteor MeshRenderer", RenderPassLayouts.COLOR_DEPTH, colorAttachment, clearColor, depthAttachment, OptionalDouble.empty()) :
-                encoder.createRenderPass(() -> "Meteor MeshRenderer", RenderPassLayouts.COLOR_ONLY, colorAttachment, clearColor)) {
+                encoder.createRenderPass(() -> "Brokken MeshRenderer", RenderPassLayouts.COLOR_DEPTH, colorAttachment, clearColor, depthAttachment, OptionalDouble.empty()) :
+                encoder.createRenderPass(() -> "Brokken MeshRenderer", RenderPassLayouts.COLOR_ONLY, colorAttachment, clearColor)) {
 
                 pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline, pass.activeSubpass()));
                 pass.setUniform("MeshData", meshData);

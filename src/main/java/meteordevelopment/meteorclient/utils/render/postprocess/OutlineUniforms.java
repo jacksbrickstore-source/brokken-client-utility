@@ -1,6 +1,8 @@
 /*
  * This file is part of the Meteor Client distribution (https://github.com/MeteorDevelopment/meteor-client).
  * Copyright (c) Meteor Development.
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 
 package meteordevelopment.meteorclient.utils.render.postprocess;
@@ -23,7 +25,7 @@ public class OutlineUniforms {
         .putFloat()
         .get();
 
-    private static final DynamicGpuDataStorage<Data> STORAGE = new DynamicGpuDataStorageMapped<>("Meteor - Outline UBO", UNIFORM_SIZE, GpuBuffer.USAGE_UNIFORM, 16);
+    private static final DynamicGpuDataStorage<Data> STORAGE = new DynamicGpuDataStorageMapped<>("Brokken - Outline UBO", UNIFORM_SIZE, GpuBuffer.USAGE_UNIFORM, 16);
 
     public static void flipFrame() {
         STORAGE.endFrame();

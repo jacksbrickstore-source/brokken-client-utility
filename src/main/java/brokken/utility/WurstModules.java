@@ -15,6 +15,7 @@ import net.wurstclient.hack.Hack;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -42,7 +43,17 @@ public final class WurstModules {
     }
 
     private static void add(Modules modules, Category category, Feature feature) {
-        WurstModule module = new WurstModule(category, feature, title(feature.getName()));
+        String title = title(feature.getName());
+        String name = title.toLowerCase(Locale.ROOT).replace(' ', '-');
+
+        // Both sets have a Flight, a Freecam and so on. The second one is called "Alt".
+        String plain = simple(title);
+        if (modules.getAll().stream().anyMatch(other -> other.name.equals(name) || simple(other.title).equals(plain))) {
+            title += " Alt";
+        }
+        String id = title.toLowerCase(Locale.ROOT).replace(' ', '-');
+
+        WurstModule module = new WurstModule(category, feature, id, title);
         BY_FEATURE.put(feature, module);
         modules.add(module);
     }
@@ -64,6 +75,19 @@ public final class WurstModules {
     /** "AutoSprint" becomes "Auto Sprint", "MobESP" becomes "Mob ESP". */
     static String title(String name) {
         return name.replaceAll("(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ").replace("  ", " ");
+    }
+
+    private static String simple(String text) {
+        return text.toLowerCase(Locale.ROOT).replace(" ", "").replace("-", "");
+    }
+
+    /** Version 1.0.0 saved these modules as "wurst-autosprint". */
+    public static Module byOldName(String name) {
+        if (!name.startsWith("wurst-")) return null;
+        for (WurstModule module : BY_FEATURE.values()) {
+            if (name.equals("wurst-" + module.feature.getName().toLowerCase(Locale.ROOT).replace(' ', '-'))) return module;
+        }
+        return null;
     }
 
     public static void onHackToggled(Hack hack) {

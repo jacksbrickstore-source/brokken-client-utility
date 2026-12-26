@@ -1,6 +1,8 @@
 /*
  * This file is part of the Meteor Client distribution (https://github.com/MeteorDevelopment/meteor-client).
  * Copyright (c) Meteor Development.
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 
 package meteordevelopment.meteorclient.utils;
@@ -439,8 +441,14 @@ public class Utils {
         return "";
     }
 
+    private static final java.util.Set<String> CAPITALS = java.util.Set.of("afk", "esp", "exp", "gui", "hud", "fov", "xp");
+
+    private static String titleWord(String word) {
+        return CAPITALS.contains(word) ? word.toUpperCase(Locale.ROOT) : StringUtils.capitalize(word);
+    }
+
     public static String nameToTitle(String name) {
-        return Arrays.stream(name.split("-")).map(StringUtils::capitalize).collect(Collectors.joining(" "));
+        return Arrays.stream(name.split("-")).map(Utils::titleWord).collect(Collectors.joining(" "));
     }
 
     public static String titleToName(String title) {

@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.commands;
 
@@ -20,7 +22,7 @@ public final class DamageCmd extends Command
 	public DamageCmd()
 	{
 		super("damage", "Applies the given amount of damage.",
-			".damage <amount>", "Note: The amount is in half-hearts.",
+			",damage <amount>", "Note: The amount is in half-hearts.",
 			"Example: .damage 7 (applies 3.5 hearts)",
 			"To apply more damage, run the command multiple times.");
 	}

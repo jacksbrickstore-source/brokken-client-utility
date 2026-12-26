@@ -6,6 +6,7 @@ package brokken.utility.gui;
 
 import brokken.utility.WurstModule;
 import com.mojang.blaze3d.platform.InputConstants;
+import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.gui.renderer.GuiRenderer;
 import meteordevelopment.meteorclient.gui.themes.meteor.MeteorGuiTheme;
 import meteordevelopment.meteorclient.gui.themes.meteor.MeteorWidget;
@@ -16,7 +17,7 @@ import meteordevelopment.meteorclient.utils.render.color.Color;
 
 import static meteordevelopment.meteorclient.MeteorClient.mc;
 
-/** One module: name, where it comes from, what it does, its settings and its switch. */
+/** One module: name, addon if it comes from one, what it does, its settings and its switch. */
 final class WModuleCard extends WPressable implements MeteorWidget {
     private static final double PAD = 16, TAG_SIZE = 0.72, TEXT_SIZE = 0.84;
 
@@ -31,8 +32,7 @@ final class WModuleCard extends WPressable implements MeteorWidget {
 
     WModuleCard(Module module) {
         this.module = module;
-        this.source = module instanceof WurstModule ? "Wurst" : module.addon == null || module.addon == meteordevelopment.meteorclient.MeteorClient.ADDON ? "Meteor" : module.addon.name;
-        this.tooltip = module.getDescription();
+        this.source = module instanceof WurstModule || module.addon == null || module.addon == MeteorClient.ADDON ? "" : module.addon.name;
         this.switchProgress = module.isActive() ? 1 : 0;
     }
 
@@ -85,7 +85,7 @@ final class WModuleCard extends WPressable implements MeteorWidget {
             renderer.navIcon("favorites", after, nameY + theme.scale(3), star, theme.favoriteColor.get());
             after += star + theme.scale(6);
         }
-        renderer.text(source, after, nameY + theme.scale(5), WBrokkenShell.mix(theme.backgroundColor.get(), theme.textSecondaryColor(), 0.7), TAG_SIZE);
+        if (!source.isEmpty()) renderer.text(source, after, nameY + theme.scale(5), WBrokkenShell.mix(theme.backgroundColor.get(), theme.textSecondaryColor(), 0.7), TAG_SIZE);
 
         // Description
         double textY = y + theme.scale(39);
@@ -103,6 +103,8 @@ final class WModuleCard extends WPressable implements MeteorWidget {
         if (maxWidth == shortTextWidth) return shortText;
         shortTextWidth = maxWidth;
 
+        // The full text shows on hover only when it does not fit
+        tooltip = null;
         String text = module.getDescription().replace('\n', ' ').trim();
         if (theme.textWidth(text) * TEXT_SIZE <= maxWidth) return shortText = text;
 
@@ -112,6 +114,7 @@ final class WModuleCard extends WPressable implements MeteorWidget {
             if (theme.textWidth(text.substring(0, middle) + "...") * TEXT_SIZE <= maxWidth) low = middle;
             else high = middle - 1;
         }
+        tooltip = module.getDescription();
         return shortText = text.substring(0, low).trim() + "...";
     }
 }

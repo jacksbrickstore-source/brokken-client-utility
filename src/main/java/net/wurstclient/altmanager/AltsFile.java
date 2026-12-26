@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.altmanager;
 
@@ -44,7 +46,7 @@ public final class AltsFile
 			
 		}catch(IOException e)
 		{
-			System.out.println("Couldn't create '.Wurst encryption' folder.");
+			System.out.println("Couldn't create '.Brokken encryption' folder.");
 			e.printStackTrace();
 			folderException = e;
 			return;
@@ -143,7 +145,7 @@ public final class AltsFile
 			
 		}catch(IOException e)
 		{
-			System.out.println("Couldn't create '.Wurst encryption' folder.");
+			System.out.println("Couldn't create '.Brokken encryption' folder.");
 			e.printStackTrace();
 			folderException = e;
 			return;

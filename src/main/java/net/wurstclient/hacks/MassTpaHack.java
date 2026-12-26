@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.hacks;
 
@@ -142,7 +144,7 @@ public final class MassTpaHack extends Hack
 	public void onReceivedMessage(ChatInputEvent event)
 	{
 		String message = event.getComponent().getString().toLowerCase();
-		if(message.startsWith("\u00a7c[\u00a76wurst\u00a7c]"))
+		if(message.startsWith(ChatUtils.WURST_PREFIX.toLowerCase()))
 			return;
 		
 		if(message.contains("/help") || message.contains("permission"))

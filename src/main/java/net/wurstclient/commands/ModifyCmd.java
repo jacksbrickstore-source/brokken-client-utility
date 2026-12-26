@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.commands;
 
@@ -34,9 +36,9 @@ public final class ModifyCmd extends Command
 	public ModifyCmd()
 	{
 		super("modify", "Allows you to modify component data of items.",
-			".modify set <type> <value>", ".modify remove <type>",
+			",modify set <type> <value>", ",modify remove <type>",
 			"Use $ for colors, use $$ for $.", "", "Example:",
-			".modify set custom_name {\"text\":\"$cRed Name\"}",
+			",modify set custom_name {\"text\":\"$cRed Name\"}",
 			"(changes the item's name to \u00a7cRed Name\u00a7r)");
 	}
 	

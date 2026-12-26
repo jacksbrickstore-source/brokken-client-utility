@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.commands;
 
@@ -27,10 +29,10 @@ public final class EnabledHaxCmd extends Command
 	public EnabledHaxCmd()
 	{
 		super("enabledhax", "Allows you to make profiles of enabled hacks.",
-			".enabledhax load-profile <file>",
-			".enabledhax save-profile <file>",
-			".enabledhax list-profiles [<page>]",
-			"Profiles are saved in '.minecraft/wurst/enabled hacks'.");
+			",enabledhax load-profile <file>",
+			",enabledhax save-profile <file>",
+			",enabledhax list-profiles [<page>]",
+			"Profiles are saved in '.minecraft/brokken-utility/extra/enabled hacks'.");
 	}
 	
 	@Override

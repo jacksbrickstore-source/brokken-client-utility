@@ -48,7 +48,7 @@ public class GuiRenderer {
     public static GuiTexture FAVORITE_NO, FAVORITE_YES;
     public static GuiTexture COPY, PASTE;
 
-    private static final String[] NAV_ICON_NAMES = {"all", "favorites", "combat", "movement", "player", "render", "world", "chat", "items", "fun", "misc", "hud", "friends", "macros", "profiles", "config", "gui", "path", "options"};
+    private static final String[] NAV_ICON_NAMES = {"all", "favorites", "combat", "movement", "player", "render", "world", "chat", "items", "fun", "misc", "hud", "friends", "macros", "profiles", "config", "gui", "path", "options", "about"};
     private static final Map<String, GuiTexture> NAV_ICONS = new HashMap<>();
 
     public GuiTheme theme;

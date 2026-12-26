@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.commands;
 
@@ -25,8 +27,8 @@ public final class SetModeCmd extends Command
 		super("setmode",
 			"Changes a mode setting of a feature. Allows you to\n"
 				+ "switch modes through keybinds.",
-			".setmode <feature> <setting> <mode>",
-			".setmode <feature> <setting> (prev|next)");
+			",setmode <feature> <setting> <mode>",
+			",setmode <feature> <setting> (prev|next)");
 	}
 	
 	@Override

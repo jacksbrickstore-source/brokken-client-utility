@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.commands;
 
@@ -21,7 +23,7 @@ import net.wurstclient.util.ChatUtils;
 public final class AnnoyCmd extends Command implements ChatInputListener
 {
 	private final CheckboxSetting rcMode = new CheckboxSetting("RC mode",
-		"Remote control mode. Re-enables a bug that allows .annoy to run Wurst"
+		"Remote control mode. Re-enables a bug that allows ,annoy to run Brokken"
 			+ " commands. Not recommended for security reasons, but until we have a"
 			+ " proper remote control feature, this is at least better than nothing.",
 		false);
@@ -32,7 +34,7 @@ public final class AnnoyCmd extends Command implements ChatInputListener
 	public AnnoyCmd()
 	{
 		super("annoy", "Annoys a player by repeating everything they say.",
-			".annoy <player>", "Turn off: .annoy");
+			",annoy <player>", "Turn off: ,annoy");
 		addSetting(rcMode);
 	}
 	
@@ -57,7 +59,7 @@ public final class AnnoyCmd extends Command implements ChatInputListener
 		}else
 		{
 			if(!enabled)
-				throw new CmdError(".annoy is already turned off.");
+				throw new CmdError(",annoy is already turned off.");
 			
 			disable();
 		}

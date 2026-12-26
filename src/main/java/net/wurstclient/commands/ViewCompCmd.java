@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.commands;
 
@@ -31,7 +33,7 @@ public final class ViewCompCmd extends Command
 	public ViewCompCmd()
 	{
 		super("viewcomp", "Shows you the component data of an item.",
-			".viewcomp", ".viewcomp type <query>",
+			",viewcomp", ",viewcomp type <query>",
 			"Copy to clipboard: .viewcomp copy",
 			"Example: .viewcomp type name");
 	}

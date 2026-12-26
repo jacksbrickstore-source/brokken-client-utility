@@ -225,7 +225,7 @@ public class BetterChat extends Module {
     private final Setting<String> suffixText = sgSuffix.add(new StringSetting.Builder()
         .name("text")
         .description("The text to add as your suffix.")
-        .defaultValue(" | meteor on crack!")
+        .defaultValue(" | brokken client")
         .visible(() -> !suffixRandom.get())
         .build()
     );
@@ -418,7 +418,7 @@ public class BetterChat extends Module {
     }
 
     static {
-        registerCustomHead("[Brokken]", MeteorClient.identifier("textures/icons/chat/meteor.png"));
+        registerCustomHead("[Brokken]", MeteorClient.identifier("textures/icons/chat/brokken.png"));
         registerCustomHead("[Baritone]", MeteorClient.identifier("textures/icons/chat/baritone.png"));
     }
 

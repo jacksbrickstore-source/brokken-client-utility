@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.hacks;
 
@@ -54,10 +56,10 @@ public final class AutoCompleteHack extends Hack
 		completer = new OpenAiMessageCompleter(modelSettings);
 		
 		if(completer instanceof OpenAiMessageCompleter
-			&& System.getenv("WURST_OPENAI_KEY") == null)
+			&& System.getenv("BROKKEN_OPENAI_KEY") == null)
 		{
 			ChatUtils.error("API key not found. Please set the"
-				+ " WURST_OPENAI_KEY environment variable and reboot.");
+				+ " BROKKEN_OPENAI_KEY environment variable and reboot.");
 			setEnabled(false);
 			return;
 		}

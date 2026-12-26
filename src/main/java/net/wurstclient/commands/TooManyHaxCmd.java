@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.commands;
 
@@ -34,12 +36,12 @@ public final class TooManyHaxCmd extends Command
 		super("toomanyhax",
 			"Allows to manage which hacks should be blocked\n"
 				+ "when TooManyHax is enabled.",
-			".toomanyhax block <feature>", ".toomanyhax unblock <feature>",
-			".toomanyhax block-all", ".toomanyhax unblock-all",
-			".toomanyhax list [<page>]", ".toomanyhax load-profile <file>",
-			".toomanyhax save-profile <file>",
-			".toomanyhax list-profiles [<page>]",
-			"Profiles are saved in '.minecraft/wurst/toomanyhax'.");
+			",toomanyhax block <feature>", ",toomanyhax unblock <feature>",
+			",toomanyhax block-all", ",toomanyhax unblock-all",
+			",toomanyhax list [<page>]", ",toomanyhax load-profile <file>",
+			",toomanyhax save-profile <file>",
+			",toomanyhax list-profiles [<page>]",
+			"Profiles are saved in '.minecraft/brokken-utility/extra/toomanyhax'.");
 	}
 	
 	@Override
@@ -137,7 +139,7 @@ public final class TooManyHaxCmd extends Command
 		ChatUtils.message("All* features blocked.");
 		ChatUtils
 			.message("*Note: A few features cannot be blocked because they");
-		ChatUtils.message("are required for Wurst to work properly.");
+		ChatUtils.message("are required for Brokken to work properly.");
 	}
 	
 	private void unblockAll()

@@ -32,13 +32,16 @@ import static meteordevelopment.meteorclient.MeteorClient.mc;
 
 public class TitleScreenCredits {
     private static final List<Credit> credits = new ArrayList<>();
+    private static boolean started;
 
     private TitleScreenCredits() {
     }
 
     private static void init() {
         // Add addons
-        for (MeteorAddon addon : AddonManager.ADDONS) add(addon);
+        for (MeteorAddon addon : AddonManager.ADDONS) {
+            if (addon != MeteorClient.ADDON) add(addon);
+        }
 
         // Sort by width (Meteor always first)
         credits.sort(Comparator.comparingInt(value -> value.addon == MeteorClient.ADDON ? Integer.MIN_VALUE : -mc.font.width(value.text)));
@@ -87,15 +90,6 @@ public class TitleScreenCredits {
         Credit credit = new Credit(addon);
 
         credit.text.append(Component.literal(addon.name).withStyle(style -> style.withColor(addon.color.getPacked())));
-        // The GPL credit to both upstream projects. Keep this visible to players.
-        if (addon == MeteorClient.ADDON) {
-            credit.text.append(Component.literal(" built on ").withStyle(ChatFormatting.GRAY));
-            credit.text.append(Component.literal("Meteor Client").withStyle(ChatFormatting.WHITE));
-            credit.text.append(Component.literal(" and ").withStyle(ChatFormatting.GRAY));
-            credit.text.append(Component.literal("Wurst Client").withStyle(ChatFormatting.WHITE));
-            credits.add(credit);
-            return;
-        }
 
         credit.text.append(Component.literal(" by ").withStyle(ChatFormatting.GRAY));
 
@@ -111,7 +105,10 @@ public class TitleScreenCredits {
     }
 
     public static void render(GuiGraphicsExtractor graphics) {
-        if (credits.isEmpty()) init();
+        if (!started) {
+            started = true;
+            init();
+        }
 
         int y = 3;
         for (Credit credit : credits) {

@@ -19,20 +19,16 @@ import net.wurstclient.other_features.*;
 
 public final class OtfList
 {
-	public final ChangelogOtf changelogOtf = new ChangelogOtf();
 	public final CleanUpOtf cleanUpOtf = new CleanUpOtf();
-	public final DisableOtf disableOtf = new DisableOtf();
 	public final HackListOtf hackListOtf = new HackListOtf();
 	public final KeybindManagerOtf keybindManagerOtf = new KeybindManagerOtf();
 	public final LastServerOtf lastServerOtf = new LastServerOtf();
 	public final NoChatReportsOtf noChatReportsOtf = new NoChatReportsOtf();
 	public final NoTelemetryOtf noTelemetryOtf = new NoTelemetryOtf();
 	public final ReconnectOtf reconnectOtf = new ReconnectOtf();
-	public final ServerFinderOtf serverFinderOtf = new ServerFinderOtf();
 	public final TabGuiOtf tabGuiOtf = new TabGuiOtf();
 	public final TranslationsOtf translationsOtf = new TranslationsOtf();
 	public final VanillaSpoofOtf vanillaSpoofOtf = new VanillaSpoofOtf();
-	public final WikiDataExportOtf wikiDataExportOtf = new WikiDataExportOtf();
 	public final WurstLogoOtf wurstLogoOtf = new WurstLogoOtf();
 	public final WurstOptionsOtf wurstOptionsOtf = new WurstOptionsOtf();
 	public final ZoomOtf zoomOtf = new ZoomOtf();
@@ -55,7 +51,7 @@ public final class OtfList
 			
 		}catch(Exception e)
 		{
-			String message = "Initializing other Wurst features";
+			String message = "Initializing other Brokken features";
 			CrashReport report = CrashReport.forThrowable(e, message);
 			throw new ReportedException(report);
 		}

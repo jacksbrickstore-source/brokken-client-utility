@@ -384,6 +384,7 @@ public class Modules extends System<Modules> {
         for (Tag moduleTagI : modulesTag) {
             CompoundTag moduleTag = (CompoundTag) moduleTagI;
             Module module = get(moduleTag.getStringOr("name", ""));
+            if (module == null) module = WurstModules.byOldName(moduleTag.getStringOr("name", ""));
             if (module != null) module.fromTag(moduleTag);
         }
 

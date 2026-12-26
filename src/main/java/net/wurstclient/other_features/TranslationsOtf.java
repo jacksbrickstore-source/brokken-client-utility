@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.other_features;
 
@@ -20,12 +22,12 @@ public final class TranslationsOtf extends OtherFeature
 {
 	private final CheckboxSetting forceEnglish = new CheckboxSetting(
 		"Force English",
-		"Displays the Wurst Client in English, even if Minecraft is set to a different language.",
+		"Displays the Brokken Client in English, even if Minecraft is set to a different language.",
 		true);
 	
 	public TranslationsOtf()
 	{
-		super("Translations", "Allows text in Wurst to be displayed"
+		super("Translations", "Allows text in Brokken to be displayed"
 			+ " in other languages than English. It will use the same language"
 			+ " that Minecraft is set to.\n\n"
 			+ "This is an experimental feature!");

@@ -3,13 +3,14 @@
   "name": "Brokken Client Utility",
   "id": "brokken-utility",
   "version": "${version}",
-  "description": "The Brokken menu with every module from Meteor Client and Wurst Client. Free and open source software under the GPL v3. Built on Meteor Client and Wurst Client, and not made or endorsed by either team.",
+  "description": "The Brokken menu with over 300 modules. Press Right Shift to open it.",
   "authors": [
     "Brokken Client"
   ],
   "contact": {
     "homepage": "https://brokkenclient.pages.dev",
-    "discord": "https://discord.gg/zemCc842MX"
+    "discord": "https://discord.gg/zemCc842MX",
+    "sources": "https://github.com/jacksbrickstore-source/brokken-client-utility"
   },
   "license": "GPL-3.0-only",
   "icon": "assets/brokken-utility/icon.png",
@@ -26,13 +27,13 @@
     ]
   },
   "mixins": [
-    "meteor-client.mixins.json",
-    "meteor-client-baritone.mixins.json",
-    "meteor-client-indigo.mixins.json",
-    "meteor-client-sodium.mixins.json",
-    "meteor-client-lithium.mixins.json",
-    "meteor-client-metallum.mixins.json",
-    "wurst.mixins.json"
+    "brokken-core.mixins.json",
+    "brokken-core-baritone.mixins.json",
+    "brokken-core-indigo.mixins.json",
+    "brokken-core-sodium.mixins.json",
+    "brokken-core-lithium.mixins.json",
+    "brokken-core-metallum.mixins.json",
+    "brokken-extra.mixins.json"
   ],
   "accessWidener": "brokken-utility.classtweaker",
   "custom": {
@@ -41,8 +42,7 @@
     "modmenu": {
       "links": {
         "modmenu.discord": "https://discord.gg/zemCc842MX",
-        "Meteor Client": "https://github.com/MeteorDevelopment/meteor-client",
-        "Wurst Client": "https://github.com/Wurst-Imperium/Wurst7"
+        "Credits": "https://github.com/jacksbrickstore-source/brokken-client-utility/blob/main/NOTICE.md"
       }
     },
     "badoptimizations:cache_hooks": {
@@ -66,10 +66,6 @@
     "wi-zoom": "*",
     "vulkanmod": "*"
   },
-  "contributors": [
-    "MineGame159, squidoodly, seasnail and the Meteor Client contributors",
-    "Alexander01998 and the Wurst Client contributors"
-  ],
   "provides": [
     "meteor-client",
     "wurst"

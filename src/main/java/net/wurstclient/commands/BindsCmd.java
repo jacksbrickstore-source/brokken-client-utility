@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.commands;
 
@@ -33,12 +35,12 @@ public final class BindsCmd extends Command
 	public BindsCmd()
 	{
 		super("binds", "Allows you to manage keybinds through the chat.",
-			".binds add <key> <hacks>", ".binds add <key> <commands>",
-			".binds remove <key>", ".binds list [<page>]",
-			".binds load-profile <file>", ".binds save-profile <file>",
-			".binds list-profiles [<page>]", ".binds remove-all",
-			".binds reset", "Multiple hacks/commands must be separated by ';'.",
-			"Profiles are saved in '.minecraft/wurst/keybinds'.");
+			",binds add <key> <hacks>", ",binds add <key> <commands>",
+			",binds remove <key>", ",binds list [<page>]",
+			",binds load-profile <file>", ",binds save-profile <file>",
+			",binds list-profiles [<page>]", ",binds remove-all",
+			",binds reset", "Multiple hacks/commands must be separated by ';'.",
+			"Profiles are saved in '.minecraft/brokken-utility/extra/keybinds'.");
 	}
 	
 	@Override

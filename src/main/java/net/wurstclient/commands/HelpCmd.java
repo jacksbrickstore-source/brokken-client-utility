@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.commands;
 
@@ -24,7 +26,7 @@ public final class HelpCmd extends Command
 	public HelpCmd()
 	{
 		super("help", "Shows help for a command or a list of commands.",
-			".help <command>", "List commands: .help [<page>]");
+			",help <command>", "List commands: ,help [<page>]");
 	}
 	
 	@Override
@@ -64,7 +66,7 @@ public final class HelpCmd extends Command
 	
 	private void help(String cmdName) throws CmdException
 	{
-		if(cmdName.startsWith("."))
+		if(cmdName.startsWith(".") || cmdName.startsWith(","))
 			cmdName = cmdName.substring(1);
 		
 		Command cmd = WURST.getCmds().getCmdByName(cmdName);

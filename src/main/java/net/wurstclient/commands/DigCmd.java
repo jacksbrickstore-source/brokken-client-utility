@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.commands;
 
@@ -21,7 +23,7 @@ public final class DigCmd extends Command
 		super("dig",
 			"Automatically digs out the selected area,\n"
 				+ "starting in the front-left-top corner.",
-			".dig <length> <width> <height>", ".dig stop");
+			",dig <length> <width> <height>", ",dig stop");
 	}
 	
 	@Override

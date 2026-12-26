@@ -21,5 +21,6 @@ Neither team made or endorses this client. Please don't ask them for help with i
 - Wurst commands start with a comma instead of a dot.
 - Removed: usage counting, update checks, online pings, capes, the Wurst alt manager button and Server Finder button.
 - Removed: ForceOP, which guesses other players' passwords, and CrashChest, which locks players out of servers.
+- Version 1.1.0: names and logos of both projects no longer appear in the client, except on the About page, which credits them.
 
 Changed files from either project carry a note at the top.

@@ -26,7 +26,7 @@ import java.util.List;
 public abstract class CrashReportMixin {
     @Inject(method = "getDetails(Ljava/lang/StringBuilder;)V", at = @At("TAIL"))
     private void onAddDetails(StringBuilder builder, CallbackInfo ci) {
-        builder.append("\n\n-- Brokken Client Utility (built on Meteor Client and Wurst Client) --\n\n");
+        builder.append("\n\n-- Brokken Client Utility --\n\n");
         builder.append("Version: ").append(MeteorClient.VERSION).append("\n");
         if (!MeteorClient.BUILD_NUMBER.isEmpty()) {
             builder.append("Build: ").append(MeteorClient.BUILD_NUMBER).append("\n");

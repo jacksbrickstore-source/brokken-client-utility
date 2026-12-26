@@ -90,7 +90,7 @@ public class Blur extends Module {
     // Screens
 
     private final Setting<Boolean> meteor = sgScreens.add(new BoolSetting.Builder()
-        .name("meteor")
+        .name("brokken")
         .description("Applies blur to Brokken screens.")
         .defaultValue(true)
         .build());
@@ -271,7 +271,7 @@ public class Blur extends Module {
         .putFloat()
         .get();
 
-    private static final FixedUniformStorage<BlurUniformData> UNIFORM_STORAGE = new FixedUniformStorage<>("Meteor - Blur UBO", UNIFORM_SIZE, 6);
+    private static final FixedUniformStorage<BlurUniformData> UNIFORM_STORAGE = new FixedUniformStorage<>("Brokken - Blur UBO", UNIFORM_SIZE, 6);
 
     private record BlurUniformData(float halfTexelSizeX, float halfTexelSizeY,
                                    float offset) implements DynamicGpuDataStorage.DynamicGpuData {

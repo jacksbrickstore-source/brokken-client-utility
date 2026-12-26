@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.util;
 
@@ -137,7 +139,7 @@ public final class EasyVertexBuffer implements AutoCloseable
 		
 		try(RenderPass renderPass =
 			RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-				() -> "something from Wurst", RenderPassLayouts.COLOR_DEPTH,
+				() -> "something from Brokken", RenderPassLayouts.COLOR_DEPTH,
 				framebuffer.getColorTextureView(), Optional.empty(),
 				framebuffer.getDepthTextureView(), OptionalDouble.empty()))
 		{

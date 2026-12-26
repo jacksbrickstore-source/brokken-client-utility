@@ -59,6 +59,7 @@ public final class WBrokkenShell extends WContainer implements MeteorWidget {
             case "Macros" -> "Keys that send a message or a command.";
             case "Profiles" -> "Save a whole setup and switch between them.";
             case "Config" -> "General options for the client.";
+            case "About" -> "Version, source code and credits.";
             case "GUI" -> "Colors and size of this menu.";
             default -> "";
         };
@@ -121,7 +122,7 @@ public final class WBrokkenShell extends WContainer implements MeteorWidget {
     private static String iconOf(Tab tab) {
         String name = tab.name.toLowerCase(Locale.ROOT);
         return switch (name) {
-            case "hud", "friends", "macros", "profiles", "config", "gui" -> name;
+            case "hud", "friends", "macros", "profiles", "config", "gui", "about" -> name;
             default -> "path";
         };
     }

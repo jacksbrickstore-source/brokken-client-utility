@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.other_features;
 
@@ -20,7 +22,7 @@ import net.wurstclient.SearchTags;
 import net.wurstclient.other_feature.OtherFeature;
 import net.wurstclient.settings.EnumSetting;
 
-@SearchTags({"wurst options", "settings"})
+@SearchTags({"options", "settings"})
 @DontBlock
 public final class WurstOptionsOtf extends OtherFeature
 {
@@ -33,7 +35,7 @@ public final class WurstOptionsOtf extends OtherFeature
 	
 	public WurstOptionsOtf()
 	{
-		super("WurstOptions", "description.wurst.other_feature.wurstoptions");
+		super("Options", "description.wurst.other_feature.wurstoptions");
 		addSetting(location);
 	}
 	
@@ -54,7 +56,7 @@ public final class WurstOptionsOtf extends OtherFeature
 		MutableComponent message = Component.literal("            Options");
 		
 		MutableComponent narration =
-			Component.translatable("gui.narrate.button", "Wurst Options");
+			Component.translatable("gui.narrate.button", "the menu");
 		
 		Tooltip tooltip = Tooltip.create(Component.literal(getDescription()));
 		

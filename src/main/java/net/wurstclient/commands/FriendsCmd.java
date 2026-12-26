@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.commands;
 
@@ -28,9 +30,9 @@ public class FriendsCmd extends Command
 	
 	public FriendsCmd()
 	{
-		super("friends", "Manages your friends list.", ".friends add <name>",
-			".friends remove <name>", ".friends remove-all",
-			".friends list [<page>]");
+		super("friends", "Manages your friends list.", ",friends add <name>",
+			",friends remove <name>", ",friends remove-all",
+			",friends list [<page>]");
 		
 		addSetting(middleClickFriends);
 	}

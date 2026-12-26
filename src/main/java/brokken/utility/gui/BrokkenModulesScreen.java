@@ -61,7 +61,7 @@ public class BrokkenModulesScreen extends TabScreen {
         List<Module> modules = pageModules();
         long active = modules.stream().filter(Module::isActive).count();
         String subtitle = switch (lastPage) {
-            case "all" -> modules.size() + " modules from Meteor Client and Wurst Client. Right click one for its settings.";
+            case "all" -> modules.size() + " modules. Right click one for its settings.";
             case "favorites" -> "Open a module's settings and click its star to keep it here.";
             default -> modules.size() + " modules, " + active + " on. Right click one for its settings.";
         };

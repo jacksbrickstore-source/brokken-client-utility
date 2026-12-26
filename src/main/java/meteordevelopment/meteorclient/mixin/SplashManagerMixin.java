@@ -43,8 +43,7 @@ public abstract class SplashManagerMixin {
         return List.of(
             "Brokken Client Utility",
             "Press Right Shift!",
-            "Now open source!",
-            "Built on Meteor and Wurst!"
+            "One menu, one key!"
         );
     }
 

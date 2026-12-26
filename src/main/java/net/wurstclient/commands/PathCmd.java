@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.commands;
 
@@ -46,8 +48,8 @@ public final class PathCmd extends Command
 		super("path",
 			"Shows the shortest path to a specific point.\n"
 				+ "Useful for labyrinths and caves.",
-			".path <x> <y> <z>", ".path <entity>", ".path -debug",
-			".path -depth", ".path -refresh", "Turn off: .path");
+			",path <x> <y> <z>", ",path <entity>", ",path -debug",
+			",path -depth", ",path -refresh", "Turn off: .path");
 		
 		addSetting(debugMode);
 		addSetting(depthTest);

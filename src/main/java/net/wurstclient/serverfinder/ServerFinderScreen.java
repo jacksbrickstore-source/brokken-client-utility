@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.serverfinder;
 
@@ -60,7 +62,7 @@ public class ServerFinderScreen extends Screen
 		addRenderableWidget(Button
 			.builder(Component.literal("Tutorial"),
 				b -> Blaze3D.openUri(URI.create(
-					"https://www.wurstclient.net/serverfinder-tutorial/")))
+					"https://github.com/jacksbrickstore-source/brokken-client-utility")))
 			.bounds(width / 2 - 100, height / 4 + 120 + 12, 200, 20).build());
 		
 		addRenderableWidget(Button

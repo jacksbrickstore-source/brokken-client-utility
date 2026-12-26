@@ -4,10 +4,11 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.other_features;
 
-import java.net.URI;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientLoginConnectionEvents;
 import net.minecraft.client.Minecraft;
@@ -15,7 +16,6 @@ import net.minecraft.client.multiplayer.ClientHandshakePacketListenerImpl;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.chat.GuiMessageTag;
 import net.minecraft.client.multiplayer.chat.GuiMessageTag.Icon;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.LocalChatSession;
@@ -95,15 +95,12 @@ public final class NoChatReportsOtf extends OtherFeature
 		
 		event.cancel();
 		
-		ClickEvent clickEvent = new ClickEvent.OpenUrl(
-			URI.create("https://www.wurstclient.net/chat-disabled-mpk/"));
 		HoverEvent hoverEvent = new HoverEvent.ShowText(
 			Component.literal("Original message: ").append(originalText));
 		
 		ChatUtils.component(Component.literal(
-			"The server is refusing to let you chat without enabling chat reports. Click \u00a7nhere\u00a7r to learn more.")
-			.withStyle(
-				s -> s.withClickEvent(clickEvent).withHoverEvent(hoverEvent)));
+			"This server only lets you chat with chat reports on. Turn off No Chat Reports to chat here.")
+			.withStyle(s -> s.withHoverEvent(hoverEvent)));
 	}
 	
 	private void onLoginStart(ClientHandshakePacketListenerImpl handler,

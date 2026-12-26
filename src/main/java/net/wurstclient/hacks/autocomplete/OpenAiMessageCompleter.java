@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.hacks.autocomplete;
 
@@ -92,7 +94,7 @@ public final class OpenAiMessageCompleter extends MessageCompleter
 		conn.setRequestMethod("POST");
 		conn.setRequestProperty("Content-Type", "application/json");
 		conn.setRequestProperty("Authorization",
-			"Bearer " + System.getenv("WURST_OPENAI_KEY"));
+			"Bearer " + System.getenv("BROKKEN_OPENAI_KEY"));
 		
 		// set the request body
 		conn.setDoOutput(true);

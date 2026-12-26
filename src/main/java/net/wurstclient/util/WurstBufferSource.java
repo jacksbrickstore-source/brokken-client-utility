@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.util;
 
@@ -29,7 +31,7 @@ import net.wurstclient.WurstClient;
 public final class WurstBufferSource
 {
 	private final StagedVertexBuffer stagedBuffer = new StagedVertexBuffer(
-		() -> "WurstBufferSource", RenderType.BIG_BUFFER_SIZE);
+		() -> "BrokkenBufferSource", RenderType.BIG_BUFFER_SIZE);
 	private final List<StagedVertexBuffer.Draw> draws = new ArrayList<>();
 	private final List<RenderType> drawTypes = new ArrayList<>();
 	
@@ -62,7 +64,7 @@ public final class WurstBufferSource
 			
 			try(RenderPass renderPass = RenderSystem.getDevice()
 				.createCommandEncoder().createRenderPass(
-					() -> "WurstBufferSource", RenderPassLayouts.COLOR_DEPTH,
+					() -> "BrokkenBufferSource", RenderPassLayouts.COLOR_DEPTH,
 					renderTarget.getColorTextureView(), Optional.empty(),
 					renderTarget.getDepthTextureView(), OptionalDouble.empty()))
 			{

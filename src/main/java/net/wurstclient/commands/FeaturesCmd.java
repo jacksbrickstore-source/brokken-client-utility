@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.commands;
 
@@ -21,7 +23,7 @@ public final class FeaturesCmd extends Command
 	{
 		super("features",
 			"Shows the number of features and some other\n" + "statistics.",
-			".features");
+			",features");
 	}
 	
 	@Override
@@ -32,7 +34,7 @@ public final class FeaturesCmd extends Command
 		
 		if(WurstClient.VERSION.startsWith("7.0pre"))
 			ChatUtils.warning(
-				"This is just a pre-release! It doesn't (yet) have all of the features of Wurst 7.0! See download page for details.");
+				"This is just a pre-release! It doesn't (yet) have all of the features of Brokken! See download page for details.");
 		
 		int hax = WURST.getHax().countHax();
 		int cmds = WURST.getCmds().countCmds();

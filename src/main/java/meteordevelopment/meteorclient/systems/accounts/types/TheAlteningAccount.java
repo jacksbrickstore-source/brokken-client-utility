@@ -1,6 +1,8 @@
 /*
  * This file is part of the Meteor Client distribution (https://github.com/MeteorDevelopment/meteor-client).
  * Copyright (c) Meteor Development.
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 
 package meteordevelopment.meteorclient.systems.accounts.types;
@@ -71,7 +73,7 @@ public class TheAlteningAccount extends Account<TheAlteningAccount> implements T
 
     private AuthResponse authenticate() {
         return Http.post(ENVIRONMENT.discoveryUrl() + "/authenticate") // todo i will eat my sock if this actually works
-            .bodyJson(new AuthRequest("MINECRAFT", token, "Meteor on Crack!", UUID.randomUUID().toString(), true))
+            .bodyJson(new AuthRequest("MINECRAFT", token, "Brokken Client", UUID.randomUUID().toString(), true))
             .sendJson(AuthResponse.class);
     }
 

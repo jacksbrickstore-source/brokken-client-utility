@@ -1,6 +1,8 @@
 /*
  * This file is part of the Meteor Client distribution (https://github.com/MeteorDevelopment/meteor-client).
  * Copyright (c) Meteor Development.
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 
 package meteordevelopment.meteorclient.utils.network;
@@ -24,7 +26,7 @@ public class MeteorExecutor {
         executor = Executors.newCachedThreadPool(task -> {
             Thread thread = new Thread(task);
             thread.setDaemon(true);
-            thread.setName("Meteor-Executor-" + threadNumber.getAndIncrement());
+            thread.setName("Brokken-Executor-" + threadNumber.getAndIncrement());
             return thread;
         });
     }

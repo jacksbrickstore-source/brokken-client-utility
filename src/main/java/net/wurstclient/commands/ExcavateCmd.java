@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.commands;
 
@@ -19,7 +21,7 @@ public final class ExcavateCmd extends Command
 	{
 		super("excavate",
 			"Automatically destroys all blocks in the selected area.",
-			".excavate <x1> <y1> <z1> <x2> <y2> <z2>");
+			",excavate <x1> <y1> <z1> <x2> <y2> <z2>");
 	}
 	
 	@Override

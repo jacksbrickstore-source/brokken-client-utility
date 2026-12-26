@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.commands;
 
@@ -32,10 +34,10 @@ public final class ItemListCmd extends Command
 		super("itemlist",
 			"Changes a ItemList setting of a feature. Allows you\n"
 				+ "to change these settings through keybinds.",
-			".itemlist <feature> <setting> add <item>",
-			".itemlist <feature> <setting> remove <item>",
-			".itemlist <feature> <setting> list [<page>]",
-			".itemlist <feature> <setting> reset",
+			",itemlist <feature> <setting> add <item>",
+			",itemlist <feature> <setting> remove <item>",
+			",itemlist <feature> <setting> list [<page>]",
+			",itemlist <feature> <setting> reset",
 			"Example: .itemlist AutoDrop Items add dirt");
 	}
 	

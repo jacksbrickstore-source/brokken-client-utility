@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.commands;
 
@@ -27,7 +29,7 @@ public final class SetColorCmd extends Command
 		super("setcolor",
 			"Changes a color setting of a feature. Allows you\n"
 				+ "to set RGB values through keybinds.",
-			".setcolor <feature> <setting> <RGB>",
+			",setcolor <feature> <setting> <RGB>",
 			"Example: .setcolor ClickGUI AC #FF0000");
 	}
 	

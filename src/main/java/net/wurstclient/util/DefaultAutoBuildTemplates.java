@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.util;
 
@@ -69,13 +71,7 @@ public enum DefaultAutoBuildTemplates
 		{-3, 4, 0}, {-2, 4, 0}, {-1, 4, 0}, {0, 4, 0}, {1, 4, 0}, {2, 4, 0},
 		{3, 4, 0}, {3, 5, 0}, {2, 5, 0}, {1, 5, 0}, {0, 5, 0}, {-1, 5, 0},
 		{-2, 5, 0}, {-3, 5, 0}, {-3, 6, 0}, {-2, 6, 0}, {-1, 6, 0}, {0, 6, 0},
-		{1, 6, 0}, {2, 6, 0}, {3, 6, 0}}),
-	
-	WURST("Wurst", new int[][]{{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0},
-		{0, 1, 1}, {1, 1, 1}, {2, 1, 1}, {2, 1, 0}, {2, 0, 0}, {2, 1, -1},
-		{1, 1, -1}, {0, 1, -1}, {-1, 1, -1}, {-1, 1, 0}, {-1, 0, 0}, {-2, 0, 0},
-		{-2, 1, 0}, {-2, 1, 1}, {-1, 1, 1}, {-1, 2, 0}, {0, 2, 0}, {1, 2, 0},
-		{2, 2, 0}, {3, 1, 0}, {-2, 1, -1}, {-2, 2, 0}, {-3, 1, 0}});
+		{1, 6, 0}, {2, 6, 0}, {3, 6, 0}});
 	
 	private final String name;
 	private final int[][] data;

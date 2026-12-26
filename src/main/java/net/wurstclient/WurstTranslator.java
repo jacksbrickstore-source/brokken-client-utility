@@ -205,13 +205,13 @@ public class WurstTranslator implements ResourceManagerReloadListener
 				}catch(IOException | JsonParseException e)
 				{
 					System.out.println(
-						"Failed to load Wurst translations for " + langCode);
+						"Failed to load Brokken translations for " + langCode);
 					e.printStackTrace();
 					
 				}catch(Exception e)
 				{
 					System.out.println(
-						"Unexpected exception while loading Wurst translations for "
+						"Unexpected exception while loading Brokken translations for "
 							+ langCode);
 					e.printStackTrace();
 				}

@@ -4,6 +4,8 @@
  * This source code is subject to the terms of the GNU General Public
  * License, version 3. If a copy of the GPL was not distributed with this
  * file, You can obtain one at: https://www.gnu.org/licenses/gpl-3.0.txt
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 package net.wurstclient.event;
 
@@ -69,7 +71,7 @@ public final class EventManager
 			e.printStackTrace();
 			
 			CrashReport report =
-				CrashReport.forThrowable(e, "Firing Wurst event");
+				CrashReport.forThrowable(e, "Firing Brokken event");
 			CrashReportCategory section = report.addCategory("Affected event");
 			section.setDetail("Event class", () -> event.getClass().getName());
 			
@@ -104,7 +106,7 @@ public final class EventManager
 			e.printStackTrace();
 			
 			CrashReport report =
-				CrashReport.forThrowable(e, "Adding Wurst event listener");
+				CrashReport.forThrowable(e, "Adding Brokken event listener");
 			CrashReportCategory section =
 				report.addCategory("Affected listener");
 			section.setDetail("Listener type", () -> type.getName());
@@ -133,7 +135,7 @@ public final class EventManager
 			e.printStackTrace();
 			
 			CrashReport report =
-				CrashReport.forThrowable(e, "Removing Wurst event listener");
+				CrashReport.forThrowable(e, "Removing Brokken event listener");
 			CrashReportCategory section =
 				report.addCategory("Affected listener");
 			section.setDetail("Listener type", () -> type.getName());
