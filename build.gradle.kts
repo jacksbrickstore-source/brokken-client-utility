@@ -46,6 +46,12 @@ dependencies {
     compileOnly(libs.baritone)
     compileOnly(libs.modmenu)
 
+    // ./gradlew runClientGameTest -PwithSodium tests next to the most common performance mods
+    if (providers.gradleProperty("withSodium").isPresent) {
+        runtimeOnly(libs.sodium) { isTransitive = false }
+        runtimeOnly(libs.lithium) { isTransitive = false }
+    }
+
     jij(libs.orbit)
     jij(libs.starscript)
     jij(libs.discord.ipc)

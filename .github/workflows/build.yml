@@ -17,6 +17,14 @@ jobs:
           java-version: 25
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew && ./gradlew build --stacktrace
+      - name: Check the jar
+        run: |
+          for jar in build/libs/*.jar; do
+            echo "JAR $jar $(stat -c %s "$jar") bytes"
+            unzip -p "$jar" fabric.mod.json | grep -E '"(id|version|license|minecraft)"'
+            unzip -l "$jar" | grep -cE "META-INF/source/src/main" | sed "s/^/SOURCES /"
+            unzip -l "$jar" | grep -E " (LICENSE|NOTICE.md|META-INF/jars/.*)$" | awk '{print "HAS " $4}'
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: brokken-client-utility
@@ -24,6 +32,14 @@ jobs:
 
   play-test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: plain
+            options: ""
+          - name: sodium
+            options: "-PwithSodium"
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -33,11 +49,11 @@ jobs:
           java-version: 25
       - uses: gradle/actions/setup-gradle@v4
       - run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers libgl1-mesa-dri
-      - run: chmod +x gradlew && ./gradlew runClientGameTest --stacktrace
+      - run: chmod +x gradlew && ./gradlew runClientGameTest ${{ matrix.options }} --stacktrace
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: play-test-screenshots-and-logs
+          name: play-test-${{ matrix.name }}
           path: |
             build/run/*/screenshots
             build/run/*/logs/latest.log
