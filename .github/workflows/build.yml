@@ -133,6 +133,42 @@ jobs:
           find build/run -path '*crash-reports*' -name '*.txt' -exec head -80 {} +
           find ~/Library/Logs/DiagnosticReports -type f -exec head -c 6000 {} + 2>/dev/null || true
 
+  # Next to the mods many players use. Those can break on their own, so this does not hold back a jar.
+  other-mods:
+    needs: rust
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: speed
+            mods: "sodium iris lithium entityculling ferrite-core immediatelyfast sodium-extra reeses-sodium-options dynamic-fps continuity"
+          - name: screens
+            mods: "modmenu xaeros-minimap xaeros-world-map appleskin zoomify jei jade mouse-tweaks no-chat-reports freecam"
+          - name: distant
+            mods: "sodium iris distanthorizons"
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          path: natives-raw
+      - run: mkdir natives && for d in natives-raw/native-*; do mv "$d" "natives/${d#natives-raw/native-}"; done && find natives -type f
+      - run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers libgl1-mesa-dri
+      - run: python3 .github/get-mods.py extra-mods ${{ matrix.mods }}
+      - run: chmod +x gradlew && ./gradlew runClientGameTest -PnativesDir=natives -PextraMods=extra-mods --stacktrace
+      - name: Show crash reports
+        if: failure()
+        run: |
+          find . -name 'hs_err*.log' -exec head -120 {} +
+          find build/run -path '*crash-reports*' -name '*.txt' -exec head -80 {} +
+
   # Keeps the newest tested jar on the "jar" branch, for a direct download
   save-jar:
     needs: [build, play-test]

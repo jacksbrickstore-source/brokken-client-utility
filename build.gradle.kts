@@ -119,6 +119,8 @@ val buildRust = tasks.register<Exec>("buildRust") {
 tasks {
     named<JavaExec>("runClientGameTest") {
         systemProperty("renderpearl.vulkan.allowcpudevice", "true")
+        // -PextraMods=folder tests next to other people's mods
+        providers.gradleProperty("extraMods").orNull?.let { systemProperty("fabric.addMods", file(it).absolutePath) }
         jvmArgs("--enable-native-access=ALL-UNNAMED")
     }
 

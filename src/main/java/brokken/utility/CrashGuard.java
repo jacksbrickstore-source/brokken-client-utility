@@ -15,11 +15,15 @@ import meteordevelopment.orbit.ICancellable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import static meteordevelopment.meteorclient.MeteorClient.mc;
 
 /** Turns off the module that caused an error, so one broken module does not close the game. */
 public final class CrashGuard {
+    /** What was caught since the game started, for the tests. */
+    public static final List<String> CAUGHT = new CopyOnWriteArrayList<>();
+
     private CrashGuard() {
     }
 
@@ -45,6 +49,7 @@ public final class CrashGuard {
         if (guilty.isEmpty()) return false;
 
         for (Module module : guilty) {
+            CAUGHT.add(module.name + ": " + error);
             MeteorClient.LOG.error("{} caused an error and was turned off", module.title, error);
             try {
                 module.disable();
@@ -58,6 +63,7 @@ public final class CrashGuard {
 
     /** For clicks and keys in the menu: write the error down and stay open. */
     public static void inMenu(String doing, Throwable error) {
+        CAUGHT.add("menu, " + doing + ": " + error);
         MeteorClient.LOG.error("Error in the menu while {}", doing, error);
         if (mc.level != null) ChatUtils.error("That did not work. The details are in latest.log.");
     }

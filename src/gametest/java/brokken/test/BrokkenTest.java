@@ -4,6 +4,7 @@
  */
 package brokken.test;
 
+import brokken.utility.CrashGuard;
 import brokken.utility.Twins;
 import brokken.utility.WurstModule;
 import brokken.utility.gui.BrokkenModulesScreen;
@@ -27,6 +28,7 @@ import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.wurstclient.Feature;
 import net.wurstclient.WurstClient;
 import org.slf4j.Logger;
@@ -53,7 +55,9 @@ public class BrokkenTest implements FabricClientGameTest {
         context.takeScreenshot("title");
         clicks(context, "title screen");
 
+        TestWorldSave save;
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
+            save = world.getWorldSave();
             world.getConnection().waitForChunksRender();
             LOG.info("STEP world loaded");
 
@@ -65,6 +69,9 @@ public class BrokkenTest implements FabricClientGameTest {
             rust(context);
             names(context);
         }
+        reopen(context, save);
+
+        for (String caught : CrashGuard.CAUGHT) problems.add("Caught: " + caught);
 
         LOG.info("RESULT {} problems", problems.size());
         for (String problem : problems) LOG.error("PROBLEM {}", problem);
@@ -133,6 +140,32 @@ public class BrokkenTest implements FabricClientGameTest {
             count++;
         }
         LOG.info("STEP {} modules switched, {} from the second set", count, all().stream().filter(module -> module instanceof WurstModule).count());
+    }
+
+    /** Opens the same save again and again, each time with other modules already on, as they are when you left them on. */
+    private void reopen(ClientGameTestContext context, TestWorldSave save) {
+        List<Module> modules = all().stream().filter(module -> !SKIP.contains(module.name)).toList();
+        int size = 24;
+        for (int from = -size; from < modules.size(); from += size) {
+            List<Module> on = from < 0 ? List.of() : modules.subList(from, Math.min(from + size, modules.size()));
+            List<Module> next = from + size >= modules.size() ? List.of() : modules.subList(from + size, Math.min(from + size * 2, modules.size()));
+            LOG.info("TRY open the save with {}", on.stream().map(module -> module.name).toList());
+
+            try (TestSingleplayerContext world = save.open()) {
+                context.waitTicks(40);
+                LOG.info("STEP save opened with {} modules on", context.computeOnClient(mc -> on.stream().filter(Module::isActive).count()));
+                for (Module module : on) attempt(context, module.name + " off", mc -> {
+                    if (module.isActive()) module.toggle();
+                });
+                context.waitTicks(5);
+                LOG.info("TRY turn on {}", next.stream().map(module -> module.name).toList());
+                for (Module module : next) attempt(context, module.name + " on", mc -> {
+                    if (!module.isActive()) module.toggle();
+                });
+                context.waitTicks(5);
+                context.runOnClient(mc -> mc.gui.setScreen(null));
+            }
+        }
     }
 
     private void twins(ClientGameTestContext context) {
