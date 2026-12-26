@@ -59,3 +59,25 @@ jobs:
             build/run/*/logs/latest.log
             build/run/*/crash-reports
           if-no-files-found: ignore
+
+  # Keeps the newest tested jar on the "jar" branch, for a direct download
+  save-jar:
+    needs: [build, play-test]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: brokken-client-utility
+          path: jar
+      - run: |
+          cd jar
+          sha256sum *.jar | tee SHA256.txt
+          git init -q -b jar
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -qm "Jar built from ${GITHUB_SHA}"
+          git push --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" jar
