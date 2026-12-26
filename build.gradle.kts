@@ -102,7 +102,7 @@ fabricApi {
         enableGameTests = false
         enableClientGameTests = true
         modId = "brokken_test"
-        username = "BrokkenTest"
+        username = "Player"
     }
 }
 
