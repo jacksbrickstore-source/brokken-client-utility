@@ -14,7 +14,6 @@ jobs:
         include:
           - { os: ubuntu-24.04, platform: linux-x64 }
           - { os: windows-latest, platform: windows-x64 }
-          - { os: macos-latest, platform: macos }
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -23,13 +22,53 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cargo test
-      - if: matrix.platform != 'macos'
-        run: |
+      - run: |
           cargo build --release
           mkdir -p out
           cp target/release/libbrokken_core.so target/release/brokken_core.dll out/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.platform }}
+          path: rust/out/*
+          if-no-files-found: error
+
+  # Macs on GitHub are often busy. When the Rust code is the same as in the newest finished jar,
+  # the Mac library is taken from that jar and no Mac is needed.
+  mac-library:
+    runs-on: ubuntu-latest
+    outputs:
+      reuse: ${{ steps.look.outputs.reuse }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: look
+        run: |
+          git fetch -q --depth 1 origin jar || exit 0
+          mkdir old out
+          git archive FETCH_HEAD | tar x -C old
+          unzip -q old/*.jar 'natives/macos/*' 'META-INF/source/rust/*' -d old/jar || exit 0
+          if diff -r old/jar/META-INF/source/rust/src rust/src && diff old/jar/META-INF/source/rust/Cargo.toml rust/Cargo.toml && diff old/jar/META-INF/source/rust/Cargo.lock rust/Cargo.lock; then
+            cp old/jar/natives/macos/libbrokken_core.dylib out/
+            sha256sum out/*
+            echo "reuse=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.look.outputs.reuse == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-macos
+          path: out/*
+          if-no-files-found: error
+
+  mac-build:
+    needs: mac-library
+    if: needs.mac-library.outputs.reuse != 'true'
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test
       - name: One library for Apple and Intel Macs
-        if: matrix.platform == 'macos'
         run: |
           rustup target add aarch64-apple-darwin x86_64-apple-darwin
           cargo build --release --target aarch64-apple-darwin --target x86_64-apple-darwin
@@ -39,12 +78,13 @@ jobs:
           lipo -info out/libbrokken_core.dylib
       - uses: actions/upload-artifact@v4
         with:
-          name: native-${{ matrix.platform }}
+          name: native-macos
           path: rust/out/*
           if-no-files-found: error
 
   build:
-    needs: rust
+    needs: [rust, mac-library, mac-build]
+    if: ${{ !cancelled() && needs.rust.result == 'success' && needs.mac-library.result == 'success' && (needs.mac-build.result == 'success' || needs.mac-build.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -73,7 +113,6 @@ jobs:
           path: build/libs/*.jar
 
   play-test:
-    needs: rust
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -91,13 +130,8 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@v4
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: native-*
-          path: natives-raw
-      - run: mkdir natives && for d in natives-raw/native-*; do mv "$d" "natives/${d#natives-raw/native-}"; done && find natives -type f
       - run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers libgl1-mesa-dri
-      - run: chmod +x gradlew && ./gradlew runClientGameTest -PnativesDir=natives ${{ matrix.options }} --stacktrace
+      - run: chmod +x gradlew && ./gradlew runClientGameTest ${{ matrix.options }} --stacktrace
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -110,7 +144,6 @@ jobs:
 
   # The same test on a real Mac, where the window and the mouse work differently
   mac-test:
-    needs: rust
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -120,12 +153,7 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@v4
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: native-*
-          path: natives-raw
-      - run: mkdir natives && for d in natives-raw/native-*; do mv "$d" "natives/${d#natives-raw/native-}"; done && find natives -type f
-      - run: chmod +x gradlew && ./gradlew runClientGameTest -PnativesDir=natives --stacktrace
+      - run: chmod +x gradlew && ./gradlew runClientGameTest --stacktrace
       - name: Show crash reports
         if: failure()
         run: |
@@ -135,7 +163,6 @@ jobs:
 
   # Next to the mods many players use. Those can break on their own, so this does not hold back a jar.
   other-mods:
-    needs: rust
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -155,14 +182,9 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@v4
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: native-*
-          path: natives-raw
-      - run: mkdir natives && for d in natives-raw/native-*; do mv "$d" "natives/${d#natives-raw/native-}"; done && find natives -type f
       - run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers libgl1-mesa-dri
       - run: python3 .github/get-mods.py extra-mods ${{ matrix.mods }}
-      - run: chmod +x gradlew && ./gradlew runClientGameTest -PnativesDir=natives -PextraMods=extra-mods --stacktrace
+      - run: chmod +x gradlew && ./gradlew runClientGameTest -PextraMods=extra-mods --stacktrace
       - name: Show crash reports
         if: failure()
         run: |
@@ -172,7 +194,7 @@ jobs:
   # Keeps the newest tested jar on the "jar" branch, for a direct download
   save-jar:
     needs: [build, play-test]
-    if: github.ref == 'refs/heads/main'
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.build.result == 'success' && needs.play-test.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
