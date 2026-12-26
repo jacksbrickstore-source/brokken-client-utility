@@ -183,19 +183,19 @@ public class BrokkenTest implements FabricClientGameTest {
                 LOG.info("TRY {} {} left click card {}", where, page, i);
                 point(context, card[0] + 30, card[1] + 20);
                 List<String> before = context.computeOnClient(mc -> active());
-                context.getInput().pressMouse(0);
+                context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
                 context.waitTicks(3);
                 boolean changed = !before.equals(context.computeOnClient(mc -> active()));
                 if (changed) landed++;
                 point(context, card[0] + 30, card[1] + 20);
-                context.getInput().pressMouse(0);
+                context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
                 context.waitTicks(2);
 
                 LOG.info("TRY {} {} right click card {}", where, page, i);
                 context.runOnClient(mc -> mc.gui.setScreen(new BrokkenModulesScreen(GuiThemes.get(), page)));
                 context.waitTicks(3);
                 point(context, card[0] + 30, card[1] + 20);
-                context.getInput().pressMouse(1);
+                context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
                 context.waitTicks(4);
                 if (context.computeOnClient(mc -> mc.gui.screen() instanceof BrokkenModulesScreen)) problems.add(where + " " + page + ": right clicking card " + i + " did not open settings");
                 if (i < 4) controls(context, where + " " + page + " " + i);
@@ -216,7 +216,7 @@ public class BrokkenTest implements FabricClientGameTest {
         LOG.info("TRY {} settings icon", where);
         double[] card = spots(context, "WModuleCard").get(0);
         point(context, card[0] + card[2] - 78, card[1] + card[3] / 2);
-        context.getInput().pressMouse(0);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
         context.waitTicks(4);
         if (context.computeOnClient(mc -> mc.gui.screen() instanceof BrokkenModulesScreen)) problems.add(where + ": the settings icon did not open settings");
         LOG.info("TRY {} escape", where);
@@ -243,7 +243,7 @@ public class BrokkenTest implements FabricClientGameTest {
                 double[] spot = found.get(i);
                 LOG.info("TRY {} {} {}", where, kind, i);
                 point(context, spot[0] + spot[2] / 2, spot[1] + spot[3] / 2);
-                context.getInput().pressMouse(0);
+                context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
                 context.waitTicks(3);
             }
         }
