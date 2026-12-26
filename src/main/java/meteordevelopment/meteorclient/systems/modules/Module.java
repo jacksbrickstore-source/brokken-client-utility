@@ -215,6 +215,11 @@ public abstract class Module implements ISerializable<Module>, Comparable<Module
     }
 
     @Override
+    public String toString() {
+        return title;
+    }
+
+    @Override
     public int compareTo(@NonNull Module o) {
         return name.compareTo(o.name);
     }

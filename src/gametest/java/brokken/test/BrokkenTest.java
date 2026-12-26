@@ -183,7 +183,7 @@ public class BrokkenTest implements FabricClientGameTest {
             name(where + " group", group.name);
             for (Setting<?> setting : group) {
                 name(where + " setting", setting.name + " " + setting.title + " " + setting.description);
-                name(where + " default of " + setting.name, String.valueOf(setting.getDefaultValue()));
+                name(where + " default of " + setting.name, String.valueOf(setting.getDefaultValue()).replaceAll("meteordevelopment[\\w.$]+@\\w+", "object"));
             }
         }
     }
