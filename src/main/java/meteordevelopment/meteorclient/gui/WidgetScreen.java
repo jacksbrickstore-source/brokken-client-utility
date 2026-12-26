@@ -1,10 +1,13 @@
 /*
  * This file is part of the Meteor Client distribution (https://github.com/MeteorDevelopment/meteor-client).
  * Copyright (c) Meteor Development.
+ *
+ * Changed for Brokken Client Utility on 25 December 2026.
  */
 
 package meteordevelopment.meteorclient.gui;
 
+import brokken.utility.CrashGuard;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.gui.renderer.GuiDebugRenderer;
@@ -139,7 +142,12 @@ public abstract class WidgetScreen extends Screen {
             }
         });
 
-        return root.mouseClicked(new MouseButtonEvent(mouseX, mouseY, click.buttonInfo()), doubled);
+        try {
+            return root.mouseClicked(new MouseButtonEvent(mouseX, mouseY, click.buttonInfo()), doubled);
+        } catch (Exception | LinkageError e) {
+            CrashGuard.inMenu("clicking", e);
+            return true;
+        }
     }
 
     @Override
@@ -156,7 +164,13 @@ public abstract class WidgetScreen extends Screen {
         if (debug && click.button() == MOUSE_BUTTON_RIGHT)
             DEBUG_RENDERER.mouseReleased(root, new MouseButtonEvent(mouseX, mouseY, click.buttonInfo()), 0);
 
-        return root.mouseReleased(new MouseButtonEvent(mouseX, mouseY, click.buttonInfo()));
+        // Buttons and module cards act when the mouse button comes up
+        try {
+            return root.mouseReleased(new MouseButtonEvent(mouseX, mouseY, click.buttonInfo()));
+        } catch (Exception | LinkageError e) {
+            CrashGuard.inMenu("clicking", e);
+            return true;
+        }
     }
 
     @Override

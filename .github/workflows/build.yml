@@ -7,7 +7,44 @@ permissions:
   contents: read
 
 jobs:
+  # The modules written in Rust, tested and built for each system
+  rust:
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-24.04, platform: linux-x64 }
+          - { os: windows-latest, platform: windows-x64 }
+          - { os: macos-latest, platform: macos }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test
+      - if: matrix.platform != 'macos'
+        run: |
+          cargo build --release
+          mkdir -p out
+          cp target/release/libbrokken_core.so target/release/brokken_core.dll out/ 2>/dev/null || true
+      - name: One library for Apple and Intel Macs
+        if: matrix.platform == 'macos'
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          cargo build --release --target aarch64-apple-darwin --target x86_64-apple-darwin
+          mkdir -p out
+          lipo -create -output out/libbrokken_core.dylib target/{aarch64,x86_64}-apple-darwin/release/libbrokken_core.dylib
+          codesign --force --sign - out/libbrokken_core.dylib
+          lipo -info out/libbrokken_core.dylib
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.platform }}
+          path: rust/out/*
+          if-no-files-found: error
+
   build:
+    needs: rust
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,14 +53,19 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@v4
-      - run: chmod +x gradlew && ./gradlew build --stacktrace
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          path: natives-raw
+      - run: mkdir natives && for d in natives-raw/native-*; do mv "$d" "natives/${d#natives-raw/native-}"; done && find natives -type f
+      - run: chmod +x gradlew && ./gradlew build -PnativesDir=natives --stacktrace
       - name: Check the jar
         run: |
           for jar in build/libs/*.jar; do
             echo "JAR $jar $(stat -c %s "$jar") bytes"
             unzip -p "$jar" fabric.mod.json | grep -E '"(id|version|license|minecraft)"'
             unzip -l "$jar" | grep -cE "META-INF/source/src/main" | sed "s/^/SOURCES /"
-            unzip -l "$jar" | grep -E " (LICENSE|NOTICE.md|META-INF/jars/.*)$" | awk '{print "HAS " $4}'
+            unzip -l "$jar" | grep -E " (LICENSE|NOTICE.md|META-INF/jars/.*|natives/.*)$" | awk '{print "HAS " $4}'
           done
       - uses: actions/upload-artifact@v4
         with:
@@ -31,6 +73,7 @@ jobs:
           path: build/libs/*.jar
 
   play-test:
+    needs: rust
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -48,8 +91,13 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          path: natives-raw
+      - run: mkdir natives && for d in natives-raw/native-*; do mv "$d" "natives/${d#natives-raw/native-}"; done && find natives -type f
       - run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers libgl1-mesa-dri
-      - run: chmod +x gradlew && ./gradlew runClientGameTest ${{ matrix.options }} --stacktrace
+      - run: chmod +x gradlew && ./gradlew runClientGameTest -PnativesDir=natives ${{ matrix.options }} --stacktrace
       - uses: actions/upload-artifact@v4
         if: always()
         with:

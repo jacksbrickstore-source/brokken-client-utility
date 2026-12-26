@@ -7,6 +7,7 @@
 
 package meteordevelopment.meteorclient;
 
+import brokken.utility.CrashGuard;
 import meteordevelopment.meteorclient.addons.AddonManager;
 import meteordevelopment.meteorclient.addons.MeteorAddon;
 import meteordevelopment.meteorclient.events.meteor.KeyInputEvent;
@@ -30,7 +31,6 @@ import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.misc.Version;
 import meteordevelopment.meteorclient.utils.misc.input.KeyAction;
 import meteordevelopment.meteorclient.utils.misc.input.KeyBinds;
-import meteordevelopment.orbit.EventBus;
 import meteordevelopment.orbit.EventHandler;
 import meteordevelopment.orbit.IEventBus;
 import net.fabricmc.api.ClientModInitializer;
@@ -58,7 +58,7 @@ public class MeteorClient implements ClientModInitializer {
     public static MeteorAddon ADDON;
 
     public static Minecraft mc;
-    public static final IEventBus EVENT_BUS = new EventBus();
+    public static final IEventBus EVENT_BUS = new CrashGuard.GuardedEventBus();
     public static final File FOLDER = FabricLoader.getInstance().getGameDir().resolve(MOD_ID).toFile();
     public static final Logger LOG;
 
@@ -111,6 +111,8 @@ public class MeteorClient implements ClientModInitializer {
                 throw new RuntimeException("Addon \"%s\" is too old and cannot be ran.".formatted(addon.name), e);
             }
         });
+
+        EVENT_BUS.registerLambdaFactory("brokken.", (lookupInMethod, klass) -> (MethodHandles.Lookup) lookupInMethod.invoke(null, klass, MethodHandles.lookup()));
 
         // Register init classes
         ReflectInit.registerPackages();

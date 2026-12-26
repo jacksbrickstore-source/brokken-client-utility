@@ -9,6 +9,8 @@ package meteordevelopment.meteorclient.systems.modules;
 
 import brokken.utility.WurstModule;
 import brokken.utility.WurstModules;
+import brokken.utility.rust.RustModule;
+import brokken.utility.rust.RustModules;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.datafixers.util.Pair;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
@@ -63,7 +65,7 @@ public class Modules extends System<Modules> {
     private static final List<Category> CATEGORIES = new ArrayList<>();
 
     private final Map<Class<? extends Module>, Module> moduleInstances = new Reference2ReferenceOpenHashMap<>();
-    /** Wurst modules share one class, so they live beside the class map instead of in it. */
+    /** Wurst and Rust modules share one class, so they live beside the class map instead of in it. */
     private final List<Module> allModules = new ArrayList<>();
     private final Map<Category, List<Module>> groups = new Reference2ReferenceOpenHashMap<>();
 
@@ -88,6 +90,7 @@ public class Modules extends System<Modules> {
         initRender();
         initWorld();
         initMisc();
+        RustModules.register(this);
         WurstModules.register(this);
     }
 
@@ -416,7 +419,7 @@ public class Modules extends System<Modules> {
 
         // Add the module
         if (removedModule.get() != null) moduleInstances.values().remove(removedModule.get());
-        if (!(module instanceof WurstModule)) moduleInstances.put(module.getClass(), module);
+        if (!(module instanceof WurstModule || module instanceof RustModule)) moduleInstances.put(module.getClass(), module);
         allModules.add(module);
         getGroup(module.category).add(module);
 
@@ -491,10 +494,7 @@ public class Modules extends System<Modules> {
     }
 
     private void initMovement() {
-        add(new AirJump());
         add(new Anchor());
-        add(new AntiVoid());
-        add(new AutoJump());
         add(new AutoWalk());
         add(new AutoWasp());
         add(new Blink());
@@ -502,7 +502,6 @@ public class Modules extends System<Modules> {
         add(new ElytraBoost());
         add(new ElytraFly());
         add(new EntityControl());
-        add(new FastClimb());
         add(new Flight());
         add(new GUIMove());
         add(new HighJump());
@@ -510,14 +509,11 @@ public class Modules extends System<Modules> {
         add(new LongJump());
         add(new NoFall());
         add(new NoSlow());
-        add(new Parkour());
-        add(new ReverseStep());
         add(new SafeWalk());
         add(new Scaffold());
         add(new Slippy());
         add(new Sneak());
         add(new Speed());
-        add(new Spider());
         add(new Sprint());
         add(new Step());
         add(new TridentBoost());

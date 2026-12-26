@@ -9,6 +9,7 @@
  */
 package net.wurstclient.event;
 
+import brokken.utility.CrashGuard;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -68,6 +69,9 @@ public final class EventManager
 			
 		}catch(Throwable e)
 		{
+			if(CrashGuard.handle(e))
+				return;
+			
 			e.printStackTrace();
 			
 			CrashReport report =

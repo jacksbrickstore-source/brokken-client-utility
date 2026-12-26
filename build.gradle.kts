@@ -106,15 +106,36 @@ fabricApi {
     }
 }
 
+// The modules written in Rust. On your own computer this runs cargo, so you need Rust installed.
+// GitHub builds the library for every system first and passes the folder with -PnativesDir.
+val nativesDir = providers.gradleProperty("nativesDir")
+val buildRust = tasks.register<Exec>("buildRust") {
+    workingDir = file("rust")
+    commandLine("cargo", "build", "--release")
+    inputs.files(fileTree("rust") { exclude("target/**") })
+    outputs.dir("rust/target/release")
+}
+
 tasks {
     named<JavaExec>("runClientGameTest") {
         systemProperty("renderpearl.vulkan.allowcpudevice", "true")
+        jvmArgs("--enable-native-access=ALL-UNNAMED")
     }
 
     processResources {
         val properties = mapOf("version" to modVersion)
         inputs.properties(properties)
         filesMatching("fabric.mod.json") { expand(properties) }
+
+        if (nativesDir.isPresent) {
+            from(nativesDir.get()) { into("natives") }
+        } else {
+            dependsOn(buildRust)
+            from("rust/target/release") {
+                include("libbrokken_core.so", "libbrokken_core.dylib", "brokken_core.dll")
+                into("natives/local")
+            }
+        }
     }
 
     withType<JavaCompile>().configureEach {
@@ -127,7 +148,8 @@ tasks {
         // The GPL says everyone who gets the jar must be able to get the source. Packing it inside settles that.
         into("META-INF/source") {
             from(rootDir) {
-                include("src/**", "gradle/**", ".github/**", "*.kts", "gradle.properties", "gradlew", "gradlew.bat", "*.md", "LICENSE")
+                include("src/**", "rust/**", "gradle/**", ".github/**", "*.kts", "gradle.properties", "gradlew", "gradlew.bat", "*.md", "LICENSE")
+                exclude("rust/target/**")
             }
         }
     }

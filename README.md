@@ -14,7 +14,9 @@ Commands start with `.` or `,`. Type `.commands` or `,help` in chat to list them
 
 ## Build it
 
-You need Java 25. Run `./gradlew build` on Mac or Linux, or `gradlew.bat build` on Windows. The jar appears in `build/libs`. The newest tested jar is also on the [`jar` branch](https://github.com/jacksbrickstore-source/brokken-client-utility/tree/jar).
+You need Java 25 and [Rust](https://rustup.rs). Run `./gradlew build` on Mac or Linux, or `gradlew.bat build` on Windows. The jar appears in `build/libs`. The newest tested jar is also on the [`jar` branch](https://github.com/jacksbrickstore-source/brokken-client-utility/tree/jar).
+
+The modules are moving to Rust, one batch at a time. See [rust\/README.md](rust\/README.md) to work on them.
 
 ## License
 

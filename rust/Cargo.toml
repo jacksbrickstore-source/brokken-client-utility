@@ -1,0 +1,19 @@
+[package]
+name = "brokken_core"
+version = "1.2.0"
+edition = "2024"
+license = "GPL-3.0-only"
+description = "The modules of Brokken Client Utility"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# No dependencies on purpose: it builds offline and stays small.
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = "symbols"
+# Panics must unwind, so a bug in one module turns that module off instead of closing the game.
+panic = "unwind"

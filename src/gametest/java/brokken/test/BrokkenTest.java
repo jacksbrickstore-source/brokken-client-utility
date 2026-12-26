@@ -7,6 +7,7 @@ package brokken.test;
 import brokken.utility.Twins;
 import brokken.utility.WurstModule;
 import brokken.utility.gui.BrokkenModulesScreen;
+import brokken.utility.rust.RustModule;
 import com.mojang.blaze3d.platform.InputConstants;
 import meteordevelopment.meteorclient.commands.Commands;
 import meteordevelopment.meteorclient.gui.GuiThemes;
@@ -61,6 +62,7 @@ public class BrokkenTest implements FabricClientGameTest {
             settings(context);
             modules(context);
             twins(context);
+            rust(context);
             names(context);
         }
 
@@ -146,6 +148,28 @@ public class BrokkenTest implements FabricClientGameTest {
         LOG.info("STEP twins done");
     }
 
+    /** The Rust modules are there, and one of them really moves the player. */
+    private void rust(ClientGameTestContext context) {
+        long count = all().stream().filter(module -> module instanceof RustModule).count();
+        if (count == 0) {
+            problems.add("The Rust modules did not start");
+            return;
+        }
+
+        context.runOnClient(mc -> {
+            mc.player.getAbilities().flying = false;
+            Modules.get().get("auto-jump").enable();
+        });
+        boolean jumped = false;
+        for (int i = 0; i < 100 && !jumped; i++) {
+            context.waitTicks(1);
+            jumped = context.computeOnClient(mc -> !mc.player.onGround() && mc.player.getDeltaMovement().y > 0.1);
+        }
+        context.runOnClient(mc -> Modules.get().get("auto-jump").disable());
+        if (!jumped) problems.add("Auto Jump, written in Rust, did not jump");
+        LOG.info("STEP {} Rust modules, auto jump jumped: {}", count, jumped);
+    }
+
     /** Uses the real mouse, the way a player does: hover, left click, right click, and every control on a settings page. */
     private void clicks(ClientGameTestContext context, String where) {
         for (String page : List.of("all", "combat", "render")) {
@@ -158,8 +182,11 @@ public class BrokkenTest implements FabricClientGameTest {
                 double[] card = cards.get(i);
                 LOG.info("TRY {} {} left click card {}", where, page, i);
                 point(context, card[0] + 30, card[1] + 20);
+                List<String> before = context.computeOnClient(mc -> active());
                 context.getInput().pressMouse(0);
                 context.waitTicks(3);
+                boolean changed = !before.equals(context.computeOnClient(mc -> active()));
+                if (changed) landed++;
                 point(context, card[0] + 30, card[1] + 20);
                 context.getInput().pressMouse(0);
                 context.waitTicks(2);
@@ -170,6 +197,7 @@ public class BrokkenTest implements FabricClientGameTest {
                 point(context, card[0] + 30, card[1] + 20);
                 context.getInput().pressMouse(1);
                 context.waitTicks(4);
+                if (context.computeOnClient(mc -> mc.gui.screen() instanceof BrokkenModulesScreen)) problems.add(where + " " + page + ": right clicking card " + i + " did not open settings");
                 if (i < 4) controls(context, where + " " + page + " " + i);
                 context.runOnClient(mc -> mc.gui.setScreen(new BrokkenModulesScreen(GuiThemes.get(), page)));
                 context.waitTicks(3);
@@ -180,6 +208,10 @@ public class BrokkenTest implements FabricClientGameTest {
             context.waitTicks(40);
             context.takeScreenshot("hover_" + where.replace(' ', '_') + "_" + page);
         }
+
+        LOG.info("STEP {} left clicks switched {} modules", where, landed);
+        if (landed == 0) problems.add(where + ": no left click did anything");
+        landed = 0;
 
         LOG.info("TRY {} settings icon", where);
         double[] card = spots(context, "WModuleCard").get(0);
@@ -198,6 +230,12 @@ public class BrokkenTest implements FabricClientGameTest {
         LOG.info("STEP {} clicks done", where);
     }
 
+    private int landed;
+
+    private static List<String> active() {
+        return all().stream().filter(Module::isActive).map(module -> module.name).toList();
+    }
+
     private void controls(ClientGameTestContext context, String where) {
         for (String kind : List.of("WMeteorCheckbox", "WMeteorSlider", "WMeteorDropdown")) {
             List<double[]> found = spots(context, kind);
@@ -213,10 +251,15 @@ public class BrokkenTest implements FabricClientGameTest {
 
     private void point(ClientGameTestContext context, double x, double y) {
         // Two moves: the scroll area notices the cursor on the first
-        context.getInput().setCursorPos(x - 2, y);
-        context.waitTicks(1);
-        context.getInput().setCursorPos(x, y);
-        context.waitTicks(1);
+        for (double at : new double[]{x - 2, x}) {
+            context.getInput().setCursorPos(at, y);
+            // The game skips mouse moves while its window has no focus, which is always so on the build machine
+            context.runOnClient(mc -> {
+                double scale = mc.getWindow().getGuiScale();
+                if (mc.gui.screen() != null) mc.gui.screen().mouseMoved(at / scale, y / scale);
+            });
+            context.waitTicks(1);
+        }
     }
 
     /** Where the widgets of one kind are on the open screen: x, y, width, height. */
