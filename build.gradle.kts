@@ -89,7 +89,22 @@ loom {
     accessWidenerPath = file("src/main/resources/brokken-utility.classtweaker")
 }
 
+// Starts the real game and tries the menu and every module: ./gradlew runClientGameTest
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        enableGameTests = false
+        enableClientGameTests = true
+        modId = "brokken_test"
+        username = "BrokkenTest"
+    }
+}
+
 tasks {
+    named<JavaExec>("runClientGameTest") {
+        systemProperty("renderpearl.vulkan.allowcpudevice", "true")
+    }
+
     processResources {
         val properties = mapOf("version" to modVersion)
         inputs.properties(properties)
