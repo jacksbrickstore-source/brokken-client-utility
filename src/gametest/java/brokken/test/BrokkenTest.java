@@ -10,8 +10,11 @@ import brokken.utility.gui.BrokkenModulesScreen;
 import com.mojang.blaze3d.platform.InputConstants;
 import meteordevelopment.meteorclient.commands.Commands;
 import meteordevelopment.meteorclient.gui.GuiThemes;
+import meteordevelopment.meteorclient.gui.WidgetScreen;
 import meteordevelopment.meteorclient.gui.tabs.Tab;
 import meteordevelopment.meteorclient.gui.tabs.Tabs;
+import meteordevelopment.meteorclient.gui.widgets.WWidget;
+import meteordevelopment.meteorclient.gui.widgets.containers.WContainer;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.Settings;
@@ -47,12 +50,14 @@ public class BrokkenTest implements FabricClientGameTest {
     public void runTest(ClientGameTestContext context) {
         LOG.info("STEP title screen reached");
         context.takeScreenshot("title");
+        clicks(context, "title screen");
 
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             world.getConnection().waitForChunksRender();
             LOG.info("STEP world loaded");
 
             menu(context);
+            clicks(context, "world");
             settings(context);
             modules(context);
             twins(context);
@@ -139,6 +144,96 @@ public class BrokkenTest implements FabricClientGameTest {
         if (!right) problems.add("Turning on Flight Alt did not turn off Flight (" + Twins.class.getSimpleName() + ")");
         context.runOnClient(mc -> wurst.disable());
         LOG.info("STEP twins done");
+    }
+
+    /** Uses the real mouse, the way a player does: hover, left click, right click, and every control on a settings page. */
+    private void clicks(ClientGameTestContext context, String where) {
+        for (String page : List.of("all", "combat", "render")) {
+            context.runOnClient(mc -> mc.gui.setScreen(new BrokkenModulesScreen(GuiThemes.get(), page)));
+            context.waitTicks(6);
+            List<double[]> cards = spots(context, "WModuleCard");
+            LOG.info("STEP {} {}: {} cards to click", where, page, cards.size());
+
+            for (int i = 0; i < Math.min(cards.size(), 12); i++) {
+                double[] card = cards.get(i);
+                LOG.info("TRY {} {} left click card {}", where, page, i);
+                point(context, card[0] + 30, card[1] + 20);
+                context.getInput().pressMouse(0);
+                context.waitTicks(3);
+                point(context, card[0] + 30, card[1] + 20);
+                context.getInput().pressMouse(0);
+                context.waitTicks(2);
+
+                LOG.info("TRY {} {} right click card {}", where, page, i);
+                context.runOnClient(mc -> mc.gui.setScreen(new BrokkenModulesScreen(GuiThemes.get(), page)));
+                context.waitTicks(3);
+                point(context, card[0] + 30, card[1] + 20);
+                context.getInput().pressMouse(1);
+                context.waitTicks(4);
+                if (i < 4) controls(context, where + " " + page + " " + i);
+                context.runOnClient(mc -> mc.gui.setScreen(new BrokkenModulesScreen(GuiThemes.get(), page)));
+                context.waitTicks(3);
+            }
+
+            LOG.info("TRY {} {} hover", where, page);
+            point(context, cards.get(1)[0] + 30, cards.get(1)[1] + 20);
+            context.waitTicks(40);
+            context.takeScreenshot("hover_" + where.replace(' ', '_') + "_" + page);
+        }
+
+        LOG.info("TRY {} settings icon", where);
+        double[] card = spots(context, "WModuleCard").get(0);
+        point(context, card[0] + card[2] - 78, card[1] + card[3] / 2);
+        context.getInput().pressMouse(0);
+        context.waitTicks(4);
+        if (context.computeOnClient(mc -> mc.gui.screen() instanceof BrokkenModulesScreen)) problems.add(where + ": the settings icon did not open settings");
+        LOG.info("TRY {} escape", where);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(20);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(20);
+        boolean inWorld = context.computeOnClient(mc -> mc.level != null);
+        context.runOnClient(mc -> mc.gui.setScreen(inWorld ? null : new net.minecraft.client.gui.screens.TitleScreen()));
+        context.waitTicks(5);
+        LOG.info("STEP {} clicks done", where);
+    }
+
+    private void controls(ClientGameTestContext context, String where) {
+        for (String kind : List.of("WMeteorCheckbox", "WMeteorSlider", "WMeteorDropdown")) {
+            List<double[]> found = spots(context, kind);
+            for (int i = 0; i < Math.min(found.size(), 3); i++) {
+                double[] spot = found.get(i);
+                LOG.info("TRY {} {} {}", where, kind, i);
+                point(context, spot[0] + spot[2] / 2, spot[1] + spot[3] / 2);
+                context.getInput().pressMouse(0);
+                context.waitTicks(3);
+            }
+        }
+    }
+
+    private void point(ClientGameTestContext context, double x, double y) {
+        // Two moves: the scroll area notices the cursor on the first
+        context.getInput().setCursorPos(x - 2, y);
+        context.waitTicks(1);
+        context.getInput().setCursorPos(x, y);
+        context.waitTicks(1);
+    }
+
+    /** Where the widgets of one kind are on the open screen: x, y, width, height. */
+    private List<double[]> spots(ClientGameTestContext context, String kind) {
+        return context.computeOnClient(mc -> {
+            List<double[]> found = new ArrayList<>();
+            if (!(mc.gui.screen() instanceof WidgetScreen screen)) return found;
+            java.lang.reflect.Field root = WidgetScreen.class.getDeclaredField("root");
+            root.setAccessible(true);
+            collect((WWidget) root.get(screen), kind, mc.getWindow().getHeight(), found);
+            return found;
+        });
+    }
+
+    private void collect(WWidget widget, String kind, int bottom, List<double[]> found) {
+        if (widget.getClass().getSimpleName().equals(kind) && widget.y > 0 && widget.y + widget.height < bottom - 60) found.add(new double[]{widget.x, widget.y, widget.width, widget.height});
+        if (widget instanceof WContainer container) container.cells.forEach(cell -> collect(cell.widget(), kind, bottom, found));
     }
 
     /** The old names may only appear on the About page. */
