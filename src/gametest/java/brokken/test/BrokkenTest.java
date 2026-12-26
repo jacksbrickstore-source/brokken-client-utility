@@ -224,9 +224,13 @@ public class BrokkenTest implements FabricClientGameTest {
         return context.computeOnClient(mc -> {
             List<double[]> found = new ArrayList<>();
             if (!(mc.gui.screen() instanceof WidgetScreen screen)) return found;
-            java.lang.reflect.Field root = WidgetScreen.class.getDeclaredField("root");
-            root.setAccessible(true);
-            collect((WWidget) root.get(screen), kind, mc.getWindow().getHeight(), found);
+            try {
+                java.lang.reflect.Field root = WidgetScreen.class.getDeclaredField("root");
+                root.setAccessible(true);
+                collect((WWidget) root.get(screen), kind, mc.getWindow().getHeight(), found);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
             return found;
         });
     }
