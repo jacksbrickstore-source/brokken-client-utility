@@ -26,5 +26,5 @@ jobs:
               Image.open(f).convert("RGB").save("pics/" + os.path.basename(f)[:-4] + ".jpg", quality=94, subsampling=0)
           P
           ls pics | wc -l
-          cd pics && git init -q -b store-shots-out && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add . && git commit -qm "Store pictures" && git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" store-shots-out
+          cd pics && git init -q -b store-menus-out && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Store pictures" && git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" store-menus-out

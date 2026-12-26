@@ -116,7 +116,7 @@ public class BrokkenTest implements FabricClientGameTest {
         this.context = context;
         context.getInput().resizeWindow(2560, 1440);
         context.runOnClient(mc -> {
-            mc.options.renderDistance().set(14);
+            mc.options.renderDistance().set(9);
             mc.options.gamma().set(0.6);
             mc.options.fov().set(75);
         });
@@ -142,179 +142,8 @@ public class BrokkenTest implements FabricClientGameTest {
             BlockPos center = new BlockPos(village.getX() + 8, ground(village.getX() + 8, village.getZ() + 8), village.getZ() + 8);
             LOG.info("STEP village at {}", center);
 
-            scene("village", () -> {
-                command("time set 12200");
-                for (int i = 0; i < 6; i++) {
-                    around(center, 46, 10, i * 60);
-                    shot("village_" + i);
-                }
-            });
-
-            scene("cherry", () -> {
-                BlockPos cherry = world.getServer().computeOnServer(server -> {
-                    var found = server.overworld().findClosestBiome3d(biome -> biome.is(Biomes.CHERRY_GROVE), BlockPos.ZERO, 6400, 32, 64);
-                    return found == null ? null : found.getFirst();
-                });
-                LOG.info("STEP cherry at {}", cherry);
-                if (cherry == null) return;
-                BlockPos at = new BlockPos(cherry.getX(), ground(cherry.getX(), cherry.getZ()), cherry.getZ());
-                command("time set 12200");
-                for (int i = 0; i < 4; i++) {
-                    around(at, 40, 12, i * 90);
-                    shot("cherry_" + i);
-                }
-            });
-
-            scene("mobs", () -> {
-                command("time set 18000");
-                around(center, 30, 6, 0);
-                String[] mobs = {"zombie", "skeleton", "creeper", "spider", "enderman", "witch", "zombie", "skeleton", "creeper", "husk", "pillager", "zombie", "cow", "sheep", "pig", "horse"};
-                java.util.Random random = new java.util.Random(7);
-                for (int i = 0; i < 34; i++) {
-                    int x = center.getX() + random.nextInt(57) - 28, z = center.getZ() + random.nextInt(57) - 28;
-                    command("summon " + mobs[i % mobs.length] + " " + x + " " + ground(x, z) + " " + z + " {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[" + random.nextInt(360) + "f,0f]}");
-                }
-                String kinds = "zombie,skeleton,creeper,spider,enderman,witch,husk,pillager,cow,sheep,pig,horse,villager,iron_golem,cat";
-                on("esp", "entities", kinds, "mode", "Shader");
-                on("fullbright", "mode", "Gamma");
-                for (int i = 0; i < 6; i++) {
-                    around(center, 34, 9, i * 60);
-                    shot("esp_shader_" + i);
-                }
-                on("tracers", "entities", kinds);
-                for (int i = 0; i < 3; i++) {
-                    around(center, 34, 9, i * 120);
-                    shot("esp_tracers_" + i);
-                }
-                on("esp", "mode", "Box");
-                around(center, 34, 9, 0);
-                shot("esp_box_0");
-                around(center, 34, 9, 180);
-                shot("esp_box_1");
-            });
-            command("kill @e[type=!player,type=!villager,type=!iron_golem]");
-
-            scene("storage", () -> {
-                command("time set 13200");
-                around(center, 30, 6, 0);
-                String[] blocks = {"chest", "chest", "barrel", "ender_chest", "chest", "purple_shulker_box", "trapped_chest", "furnace", "chest", "barrel"};
-                java.util.Random random = new java.util.Random(11);
-                for (int i = 0; i < 60; i++) {
-                    int x = center.getX() + random.nextInt(61) - 30, z = center.getZ() + random.nextInt(61) - 30;
-                    int y = ground(x, z) - 4 - random.nextInt(22);
-                    command("setblock " + x + " " + y + " " + z + " " + blocks[i % blocks.length]);
-                }
-                on("storage-esp", "mode", "Box", "shape-mode", "Both");
-                for (int i = 0; i < 4; i++) {
-                    around(center, 34, 20, 30 + i * 90);
-                    shot("storage_box_" + i);
-                }
-                on("storage-esp", "mode", "Shader");
-                for (int i = 0; i < 4; i++) {
-                    around(center, 34, 20, 30 + i * 90);
-                    shot("storage_shader_" + i);
-                }
-            });
-
-            scene("xray", () -> {
-                command("time set 6000");
-                on("xray");
-                context.waitTicks(40);
-                for (int i = 0; i < 4; i++) {
-                    double angle = Math.toRadians(i * 90 + 20);
-                    look(center.getX(), i % 2 == 0 ? -30 : 20, center.getZ(), center.getX() + Math.cos(angle) * 40, i % 2 == 0 ? -58 : -10, center.getZ() + Math.sin(angle) * 40);
-                    context.waitTicks(60);
-                    shot("xray_" + i);
-                }
-            });
-
-            scene("cave", () -> {
-                command("time set 18000");
-                double[] spot = world.getServer().computeOnServer(server -> cave(server.overworld(), center));
-                LOG.info("STEP cave {}", java.util.Arrays.toString(spot));
-                if (spot == null) return;
-                look(spot[0], spot[1], spot[2], spot[3], spot[4], spot[5]);
-                context.waitTicks(40);
-                shot("cave_dark");
-                on("fullbright", "mode", "Gamma");
-                context.waitTicks(40);
-                shot("cave_bright");
-            });
-
-            scene("night", () -> {
-                command("time set 18000");
-                for (int i = 0; i < 3; i++) {
-                    around(center, 46, 10, i * 60);
-                    shot("night_dark_" + i);
-                    on("fullbright", "mode", "Gamma");
-                    context.waitTicks(20);
-                    shot("night_bright_" + i);
-                    context.runOnClient(mc -> Modules.get().get("fullbright").toggle());
-                }
-            });
-
-            scene("players", () -> {
-                command("time set 12000");
-                command("gamemode creative @p");
-                for (String slot : List.of("head:helmet", "chest:chestplate", "legs:leggings", "feet:boots")) {
-                    String[] part = slot.split(":");
-                    command("item replace entity @p armor." + part[0] + " with netherite_" + part[1] + "[enchantments={protection:4,unbreaking:3}]");
-                }
-                command("item replace entity @p weapon.mainhand with netherite_sword[enchantments={sharpness:5,fire_aspect:2}]");
-                command("item replace entity @p weapon.offhand with totem_of_undying");
-                context.runOnClient(mc -> mc.player.getAbilities().flying = true);
-                String[] names = {"Enemy1", "Enemy2", "Enemy3"};
-                for (int i = 0; i < names.length; i++) {
-                    String name = names[i];
-                    int x = center.getX() + 12 - i * 9, z = center.getZ() + i * 6 - 5;
-                    look(x, ground(x, z), z, center.getX() + 30, ground(x, z) + 1.6, center.getZ());
-                    context.runOnClient(mc -> FakePlayerManager.add(name, 20, true));
-                }
-                on("nametags", "entities", "player", "scale", "1.6");
-                on("esp", "entities", "player", "mode", "Shader");
-                for (int i = 0; i < 4; i++) {
-                    around(center, 24, 3, -30 + i * 20);
-                    shot("players_" + i);
-                }
-                on("chams", "entities", "player");
-                around(center, 24, 3, 0);
-                shot("players_chams");
-                context.runOnClient(mc -> FakePlayerManager.clear());
-            });
-
-            scene("bow", () -> {
-                command("time set 12200");
-                command("item replace entity @p weapon.mainhand with bow");
-                command("give @p arrow 64");
-                on("trajectories");
-                around(center, 40, 6, 120);
-                context.runOnClient(mc -> mc.options.keyUse.setDown(true));
-                context.waitTicks(30);
-                shot("bow");
-                context.runOnClient(mc -> mc.options.keyUse.setDown(false));
-                command("item replace entity @p weapon.mainhand with netherite_sword");
-            });
-
-            scene("freecam", () -> {
-                command("time set 12200");
-                int x = center.getX() + 20, z = center.getZ();
-                look(x, ground(x, z), z, center.getX(), center.getY() + 2, center.getZ());
-                on("freecam");
-                context.runOnClient(mc -> {
-                    Freecam freecam = Modules.get().get(Freecam.class);
-                    double fx = x + 5, fy = mc.player.getY() + 4.5, fz = z + 5;
-                    freecam.pos.set(fx, fy, fz);
-                    freecam.prevPos.set(fx, fy, fz);
-                    double dx = x - 4 - fx, dy = mc.player.getY() + 1 - fy, dz = z - 4 - fz;
-                    freecam.yaw = freecam.lastYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
-                    freecam.pitch = freecam.lastPitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
-                });
-                context.waitTicks(10);
-                shot("freecam");
-            });
-
             String[] busy = {"kill-aura", "auto-totem", "velocity", "no-fall", "sprint", "esp", "storage-esp", "fullbright", "nametags", "auto-armor", "crystal-aura", "surround", "elytra-fly", "speed", "step", "auto-eat", "auto-tool", "auto-replenish", "inventory-tweaks", "tracers", "better-tooltips", "zoom", "no-slow", "jesus", "scaffold"};
-            for (String time : List.of("12200", "18000")) {
+            for (String time : List.of("12200")) {
                 scene("menu " + time, () -> {
                     command("time set " + time);
                     around(center, 46, 10, 60);
@@ -330,24 +159,19 @@ public class BrokkenTest implements FabricClientGameTest {
                         }
                     });
                     around(center, 46, 10, 60);
-                    for (String page : List.of("all", "favorites", "combat", "movement", "render", "player", "world", "misc", "fun")) {
+                    for (String page : List.of("all", "favorites", "combat", "movement", "render")) {
                         context.runOnClient(mc -> mc.gui.setScreen(new BrokkenModulesScreen(GuiThemes.get(), page)));
-                        context.waitTicks(20);
+                        context.waitTicks(12);
                         shot("menu_" + time + "_" + page);
                     }
-                    for (String name : List.of("kill-aura", "esp", "elytra-fly", "crystal-aura", "storage-esp", "xray", "flight")) {
+                    for (String name : List.of("kill-aura", "esp")) {
                         context.runOnClient(mc -> mc.gui.setScreen(GuiThemes.get().moduleScreen(Modules.get().get(name))));
-                        context.waitTicks(20);
+                        context.waitTicks(12);
                         shot("settings_" + time + "_" + name);
-                    }
-                    for (Tab tab : Tabs.get()) {
-                        context.runOnClient(mc -> tab.openScreen(GuiThemes.get()));
-                        context.waitTicks(20);
-                        shot("tab_" + time + "_" + tab.name.toLowerCase(Locale.ROOT));
                     }
                     context.runOnClient(mc -> mc.gui.setScreen(null));
                     Hud.get().active = true;
-                    for (int i = 0; i < 3; i++) {
+                    for (int i = 0; i < 2; i++) {
                         around(center, 30, 4, 60 + i * 60);
                         shot("hud_" + time + "_" + i);
                     }
