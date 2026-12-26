@@ -62,7 +62,7 @@ public abstract class WView extends WVerticalList {
         super.onCalculateWidgetPositions();
 
         if (moveAfterPositionWidgets) {
-            scroll = Math.clamp(scroll, 0, actualHeight - height);
+            scroll = Math.clamp(scroll, 0, maxScroll());
             targetScroll = scroll;
 
             moveCells(0, -scroll);
@@ -108,7 +108,7 @@ public abstract class WView extends WVerticalList {
             //scroll += Math.round(theme.scale(mouseDelta + mouseDelta * ((height / actualHeight) * 0.7627725)));
             //scroll += Math.round(theme.scale(mouseDelta * (1 / (height / actualHeight))));
             scroll += Math.round(mouseDelta * ((actualHeight - handleHeight() / 2) / height));
-            scroll = Math.clamp(scroll, 0, actualHeight - height);
+            scroll = Math.clamp(scroll, 0, maxScroll());
 
             targetScroll = scroll;
 
@@ -120,7 +120,7 @@ public abstract class WView extends WVerticalList {
     @Override
     public boolean onMouseScrolled(double amount) {
         if (!scrollOnlyWhenMouseOver || mouseOver) {
-            double max = actualHeight - height;
+            double max = maxScroll();
 
             targetScroll -= Math.round(theme.scale(amount * 40));
             targetScroll = Math.clamp(targetScroll, 0, max);
@@ -145,7 +145,7 @@ public abstract class WView extends WVerticalList {
 
     private void updateScroll(double delta) {
         double preScroll = scroll;
-        double max = actualHeight - height;
+        double max = maxScroll();
 
         if (Math.abs(targetScroll - scroll) < 1) scroll = targetScroll;
         else if (targetScroll > scroll) {
@@ -186,7 +186,13 @@ public abstract class WView extends WVerticalList {
     }
 
     protected double handleY() {
-        return y + (height - handleHeight()) * (scroll / (actualHeight - height));
+        double max = maxScroll();
+        return max == 0 ? y : y + (height - handleHeight()) * (scroll / max);
+    }
+
+    /** Heights are rounded after the layout, so the view can be up to half a pixel taller than what is in it. */
+    private double maxScroll() {
+        return Math.max(0, actualHeight - height);
     }
 
     public boolean isWidgetInView(WWidget widget) {

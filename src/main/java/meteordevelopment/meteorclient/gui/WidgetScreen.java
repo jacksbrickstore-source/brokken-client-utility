@@ -301,6 +301,24 @@ public abstract class WidgetScreen extends Screen {
         // Apply projection without scaling
         Utils.unscaledProjection();
 
+        try {
+            draw(graphics, mouseX, mouseY, delta);
+        } catch (Exception | LinkageError e) {
+            // Close this screen instead of the game
+            RENDERER.abort();
+            Utils.scaledProjection();
+            CrashGuard.inMenu("drawing", e);
+            taskAfterRender = null;
+            mc.gui.setScreen(null);
+            return;
+        }
+
+        Utils.scaledProjection();
+
+        runAfterRenderTasks();
+    }
+
+    private void draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         onRenderBefore(graphics, mouseX, mouseY, delta);
 
         RENDERER.theme = theme;
@@ -318,10 +336,6 @@ public abstract class WidgetScreen extends Screen {
             DEBUG_RENDERER.render(root);
             if (tooltip) DEBUG_RENDERER.render(RENDERER.tooltipWidget);
         }
-
-        Utils.scaledProjection();
-
-        runAfterRenderTasks();
     }
 
     protected void runAfterRenderTasks() {

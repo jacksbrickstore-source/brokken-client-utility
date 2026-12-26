@@ -70,6 +70,7 @@ public class GuiRenderer {
     private double tooltipAnimProgress;
 
     private GuiGraphicsExtractor graphics;
+    private boolean drawing;
 
     public static GuiTexture addTexture(Identifier id) {
         return TEXTURE_PACKER.add(id);
@@ -97,6 +98,7 @@ public class GuiRenderer {
     public void begin(GuiGraphicsExtractor graphics) {
         this.graphics = graphics;
         this.graphics.nextStratum();
+        drawing = true;
 
         var matrices = graphics.pose();
         matrices.pushMatrix();
@@ -113,6 +115,27 @@ public class GuiRenderer {
 
         graphics.pose().popMatrix();
         graphics.nextStratum();
+        drawing = false;
+    }
+
+    /** After an error halfway through a frame: throw that frame away, so the next one starts clean. */
+    public void abort() {
+        if (!drawing) return;
+        drawing = false;
+
+        while (!scissorStack.isEmpty()) {
+            scissorPool.free(scissorStack.pop());
+            graphics.disableScissor();
+        }
+        for (Renderer2D shapes : List.of(r, rTex)) {
+            if (shapes.triangles.isBuilding()) shapes.triangles.end();
+            if (shapes.lines.isBuilding()) shapes.lines.end();
+        }
+
+        texts.clear();
+        customSizes.clear();
+        postTasks.clear();
+        graphics.pose().popMatrix();
     }
 
     public void beginRender() {

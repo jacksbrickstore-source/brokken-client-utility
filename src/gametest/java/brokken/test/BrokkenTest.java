@@ -13,10 +13,12 @@ import com.mojang.blaze3d.platform.InputConstants;
 import meteordevelopment.meteorclient.commands.Commands;
 import meteordevelopment.meteorclient.gui.GuiThemes;
 import meteordevelopment.meteorclient.gui.WidgetScreen;
+import meteordevelopment.meteorclient.gui.renderer.GuiRenderer;
 import meteordevelopment.meteorclient.gui.tabs.Tab;
 import meteordevelopment.meteorclient.gui.tabs.Tabs;
 import meteordevelopment.meteorclient.gui.widgets.WWidget;
 import meteordevelopment.meteorclient.gui.widgets.containers.WContainer;
+import meteordevelopment.meteorclient.gui.widgets.containers.WView;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.settings.Settings;
@@ -63,6 +65,8 @@ public class BrokkenTest implements FabricClientGameTest {
 
             menu(context);
             clicks(context, "world");
+            sizes(context);
+            brokenScreen(context);
             settings(context);
             modules(context);
             twins(context);
@@ -102,6 +106,92 @@ public class BrokkenTest implements FabricClientGameTest {
         context.runOnClient(mc -> mc.gui.setScreen(null));
         context.waitTicks(3);
         LOG.info("STEP menu pages done");
+    }
+
+    /** The menu grows with the window, so every page has to work at the sizes people really have. */
+    private void sizes(ClientGameTestContext context) {
+        int[] normal = context.computeOnClient(mc -> new int[]{mc.getWindow().getWidth(), mc.getWindow().getHeight()});
+        // A MacBook, 1080p, 1440p, 4K and two in-between windows
+        int[][] sizes = {{2560, 1598}, {1920, 1080}, {2560, 1440}, {3840, 2160}, {1700, 1351}, {1500, 1890}};
+        for (int[] size : sizes) {
+            context.getInput().resizeWindow(size[0], size[1]);
+            context.waitTicks(3);
+            int real = context.computeOnClient(mc -> mc.getWindow().getHeight());
+            rounded = 0;
+
+            List<String> pages = new ArrayList<>(List.of("all", "favorites"));
+            for (Category category : Modules.loopCategories()) pages.add(category.name.toLowerCase(Locale.ROOT));
+            for (String page : pages) open(context, size, page, mc -> mc.gui.setScreen(new BrokkenModulesScreen(GuiThemes.get(), page)));
+            for (Tab tab : Tabs.get()) open(context, size, tab.name, mc -> tab.openScreen(GuiThemes.get()));
+            for (Module module : all()) open(context, size, module.name, mc -> mc.gui.setScreen(GuiThemes.get().moduleScreen(module)));
+
+            context.runOnClient(mc -> mc.gui.setScreen(null));
+            LOG.info("STEP window {}x{} (really {} high) done, {} screens had the rounding that used to crash", size[0], size[1], real, rounded);
+        }
+        context.getInput().resizeWindow(normal[0], normal[1]);
+        context.waitTicks(3);
+    }
+
+    private int rounded;
+
+    private void open(ClientGameTestContext context, int[] size, String what, Action action) {
+        LOG.info("TRY {}x{} {}", size[0], size[1], what);
+        attempt(context, size[0] + "x" + size[1] + " " + what, action);
+        context.waitTicks(1);
+        rounded += context.computeOnClient(mc -> {
+            if (!(mc.gui.screen() instanceof WidgetScreen screen)) return 0;
+            try {
+                java.lang.reflect.Field root = WidgetScreen.class.getDeclaredField("root");
+                root.setAccessible(true);
+                return tooTall((WWidget) root.get(screen)) ? 1 : 0;
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+    }
+
+    private static boolean tooTall(WWidget widget) throws ReflectiveOperationException {
+        if (widget instanceof WView) {
+            java.lang.reflect.Field inside = WView.class.getDeclaredField("actualHeight");
+            inside.setAccessible(true);
+            if (inside.getDouble(widget) < widget.height) return true;
+        }
+        if (widget instanceof WContainer container) {
+            for (var cell : container.cells) if (tooTall(cell.widget())) return true;
+        }
+        return false;
+    }
+
+    /** A screen that fails while drawing must close, and the menu has to work afterwards. */
+    private void brokenScreen(ClientGameTestContext context) {
+        int before = CrashGuard.CAUGHT.size();
+        context.runOnClient(mc -> mc.gui.setScreen(new WidgetScreen(GuiThemes.get(), "Broken on purpose") {
+            @Override
+            public void initWidgets() {
+                add(new WWidget() {
+                    @Override
+                    protected void onCalculateSize() {
+                        width = height = 50;
+                    }
+
+                    @Override
+                    protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
+                        throw new IllegalStateException("broken on purpose");
+                    }
+                });
+            }
+        }));
+        context.waitTicks(5);
+        boolean closed = context.computeOnClient(mc -> mc.gui.screen() == null);
+        if (!closed || CrashGuard.CAUGHT.size() != before + 1) problems.add("A broken screen did not close cleanly: " + CrashGuard.CAUGHT);
+        while (CrashGuard.CAUGHT.size() > before) CrashGuard.CAUGHT.removeLast();
+
+        context.runOnClient(mc -> mc.gui.setScreen(new BrokkenModulesScreen(GuiThemes.get(), "all")));
+        context.waitTicks(5);
+        if (!context.computeOnClient(mc -> mc.gui.screen() instanceof BrokkenModulesScreen)) problems.add("The menu did not open after a broken screen");
+        context.takeScreenshot("menu_after_broken");
+        context.runOnClient(mc -> mc.gui.setScreen(null));
+        LOG.info("STEP broken screen closed: {}", closed);
     }
 
     private static List<Module> all() {
@@ -153,7 +243,8 @@ public class BrokkenTest implements FabricClientGameTest {
 
             try (TestSingleplayerContext world = save.open()) {
                 context.waitTicks(40);
-                LOG.info("STEP save opened with {} modules on", context.computeOnClient(mc -> on.stream().filter(Module::isActive).count()));
+                int active = context.computeOnClient(mc -> (int) on.stream().filter(Module::isActive).count());
+                LOG.info("STEP save opened with {} modules on", active);
                 for (Module module : on) attempt(context, module.name + " off", mc -> {
                     if (module.isActive()) module.toggle();
                 });

@@ -88,7 +88,7 @@ public abstract class WSlider extends WWidget {
         if (dragging) {
             if (mouseOverX) {
                 valueWidth += mouseX - lastMouseX;
-                valueWidth = Math.clamp(valueWidth, 0, width - s);
+                valueWidth = Math.clamp(valueWidth, 0, Math.max(0, width - s));
 
                 set((valueWidth / (width - s)) * (max - min) + min);
                 if (action != null) action.run();
