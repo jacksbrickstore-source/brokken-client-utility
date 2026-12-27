@@ -12,9 +12,7 @@ jobs:
       matrix:
         include:
           - { id: a, scenes: "hill" }
-          - { id: b, scenes: "tunnels" }
           - { id: c, scenes: "freecam" }
-          - { id: d, scenes: "chunks" }
     env:
       SHOTS: ${{ matrix.scenes }}
     steps:

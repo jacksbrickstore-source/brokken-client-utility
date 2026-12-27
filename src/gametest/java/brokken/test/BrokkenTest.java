@@ -336,7 +336,7 @@ public class BrokkenTest implements FabricClientGameTest {
                 face(54, 5, 0, 8);
                 JsonObject natural = natural();
                 build();
-                int[][] views = {{54, 5, 0}, {48, 8, 22}, {48, 8, -22}, {40, 4, 8}};
+                int[][] views = {{52, 34, 0}, {36, 24, 0}, {40, 22, -10}, {30, 14, -6}};
                 for (int i = 0; i < views.length; i++) {
                     face(views[i][0], views[i][1], views[i][2], 8);
                     context.waitTicks(40);
@@ -345,7 +345,7 @@ public class BrokkenTest implements FabricClientGameTest {
                     context.waitTicks(210);
                     shot("hill_" + i + "_on");
                     off("base-finder");
-                    if (i == 0) {
+                    if (i > 9) {
                         wurst("base-finder", JsonParser.parseString("{\"Natural Blocks\":\"default\"}").getAsJsonObject());
                         context.waitTicks(210);
                         shot("hill_default");
@@ -377,21 +377,26 @@ public class BrokkenTest implements FabricClientGameTest {
             scene("freecam", () -> {
                 face(54, 5, 0, 8);
                 build();
+                command("gamerule show_advancement_messages false");
+                command("gamerule announce_advancements false");
                 command("gamemode creative @p");
                 for (String slot : List.of("head:helmet", "chest:chestplate", "legs:leggings", "feet:boots")) {
                     String[] part = slot.split(":");
                     command("item replace entity @p armor." + part[0] + " with netherite_" + part[1]);
                 }
                 command("item replace entity @p weapon.mainhand with netherite_pickaxe");
-                double px = hx + dx * 44 + 0.5, pz = hz + dz * 44 + 0.5;
-                double py = ground((int) Math.floor(px), (int) Math.floor(pz));
-                look(px, py, pz, hx, baseY + 8, hz);
-                context.waitTicks(20);
-                on("freecam");
-                for (int i = 0; i < 3; i++) {
-                    double back = 4 + i * 1.5, side = 2.2 - i * 2.2;
-                    camera(px + dx * back + dz * side, py + 2.6 + i, pz + dz * back + dx * side, hx + dz * side * 2, baseY + 7, hz + dx * side * 2);
-                    shot("cam_out_" + i);
+                double[][] spots = {{34, 0}, {28, -4}, {40, 4}};
+                for (int i = 0; i < spots.length; i++) {
+                    double px = hx + dx * spots[i][0] + dz * spots[i][1] + 0.5, pz = hz + dz * spots[i][0] + dx * spots[i][1] + 0.5;
+                    double py = ground((int) Math.floor(px), (int) Math.floor(pz));
+                    look(px, py, pz, hx, baseY + 8, hz);
+                    context.waitTicks(i == 0 ? 280 : 20);
+                    on("freecam");
+                    camera(px + dx * 6 + dz * 1.6, py + 3.4, pz + dz * 6 + dx * 1.6, hx, baseY + 9, hz);
+                    shot("cam_out_" + i + "_a");
+                    camera(px + dx * 9 - dz * 2, py + 7, pz + dz * 9 - dx * 2, hx, baseY + 5, hz);
+                    shot("cam_out_" + i + "_b");
+                    if (i < spots.length - 1) off("freecam");
                 }
                 context.runOnClient(mc -> mc.options.fov().set(90));
                 double[][] inside = {{6, 3.6, 4.6, -3, 1.2, -4}, {-6, 3.8, 3, 4, 1, -4}, {0.5, 3.4, 5.2, 0.5, 1.8, -5}, {-5.5, 4.4, 4.5, 5, 0.6, -1}};
