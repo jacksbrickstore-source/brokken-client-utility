@@ -102,40 +102,60 @@ public class BrokkenTest implements FabricClientGameTest {
     private int hx, hz, dx, dz, low;
     private int baseY;
 
+    private final java.util.Map<Long, Integer> heights = new java.util.HashMap<>();
+
+    /** Height of the bare land, without generating trees and caves. */
+    private int land(ServerLevel level, int x, int z) {
+        return heights.computeIfAbsent(((long) x << 32) ^ (z & 0xffffffffL), key ->
+            level.getChunk(x >> 4, z >> 4, net.minecraft.world.level.chunk.status.ChunkStatus.SURFACE, true).getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG).getFirstAvailable(x & 15, z & 15));
+    }
+
     /** Finds a hill: high in the middle, low where the camera stands. */
     private void findHill() {
-        int[] found = world.getServer().computeOnServer(server -> {
-            ServerLevel level = server.overworld();
-            var generator = level.getChunkSource().getGenerator();
-            var state = level.getChunkSource().randomState();
-            double best = -1e9;
-            int[] result = null;
-            int[][] sides = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-            for (int x = -1500; x <= 1500; x += 50) {
-                for (int z = -1500; z <= 1500; z += 50) {
-                    int h = generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, state);
-                    if (h < 88 || h > 125) continue;
-                    var biome = level.getUncachedNoiseBiome(x >> 2, h >> 2, z >> 2);
-                    if (!(biome.is(Biomes.PLAINS) || biome.is(Biomes.MEADOW) || biome.is(Biomes.SUNFLOWER_PLAINS) || biome.is(Biomes.FOREST) || biome.is(Biomes.CHERRY_GROVE))) continue;
-                    for (int[] d : sides) {
-                        int far = generator.getBaseHeight(x + d[0] * 54, z + d[1] * 54, Heightmap.Types.OCEAN_FLOOR_WG, level, state);
-                        if (far < 66 || h - far < 20) continue;
-                        int near = generator.getBaseHeight(x + d[0] * 14, z + d[1] * 14, Heightmap.Types.OCEAN_FLOOR_WG, level, state);
-                        int left = generator.getBaseHeight(x + d[1] * 14, z + d[0] * 14, Heightmap.Types.OCEAN_FLOOR_WG, level, state);
-                        int right = generator.getBaseHeight(x - d[1] * 14, z - d[0] * 14, Heightmap.Types.OCEAN_FLOOR_WG, level, state);
-                        int cover = Math.min(near, Math.min(left, right)) - far;
-                        if (cover < 16) continue;
-                        double score = cover - Math.abs(h - far - 30) * 0.7 + (biome.is(Biomes.FOREST) ? -12 : 0);
-                        if (score > best) {
-                            best = score;
-                            result = new int[]{x, z, d[0], d[1], far, h};
+        int[][] sides = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        double best = -1e9;
+        int[] found = null;
+        for (var biome : List.of(Biomes.MEADOW, Biomes.CHERRY_GROVE, Biomes.PLAINS)) {
+            BlockPos at = world.getServer().computeOnServer(server -> {
+                var pair = server.overworld().findClosestBiome3d(b -> b.is(biome), BlockPos.ZERO, 6400, 32, 64);
+                return pair == null ? null : pair.getFirst();
+            });
+            LOG.info("STEP {} at {}", biome, at);
+            if (at == null) continue;
+            for (int gx = -240; gx <= 240; gx += 30) {
+                int x = at.getX() + gx;
+                double before = best;
+                double[] row = world.getServer().computeOnServer(server -> {
+                    ServerLevel level = server.overworld();
+                    double top = before;
+                    double[] result = null;
+                    for (int gz = -240; gz <= 240; gz += 30) {
+                        int z = at.getZ() + gz, h = land(level, x, z);
+                        if (h < 86 || h > 170) continue;
+                        for (int[] d : sides) {
+                            int far = land(level, x + d[0] * 54, z + d[1] * 54);
+                            if (far < 66 || h - far < 18) continue;
+                            int near = land(level, x + d[0] * 14, z + d[1] * 14);
+                            int left = land(level, x + d[1] * 14, z + d[0] * 14), right = land(level, x - d[1] * 14, z - d[0] * 14);
+                            int cover = Math.min(near, Math.min(left, right)) - far;
+                            if (cover < 15) continue;
+                            double score = Math.min(cover, 26) - Math.abs(h - far - 30) * 0.7;
+                            if (score > top) {
+                                top = score;
+                                result = new double[]{x, z, d[0], d[1], far, h, score};
+                            }
                         }
                     }
+                    return result;
+                });
+                if (row != null) {
+                    best = row[6];
+                    found = java.util.Arrays.stream(row).mapToInt(v -> (int) v).toArray();
                 }
             }
-            return result;
-        });
-        LOG.info("STEP hill {}", java.util.Arrays.toString(found));
+            LOG.info("STEP hill {}", java.util.Arrays.toString(found));
+            if (best > 12) break;
+        }
         if (found == null) throw new IllegalStateException("No hill");
         hx = found[0];
         hz = found[1];
@@ -153,7 +173,7 @@ public class BrokkenTest implements FabricClientGameTest {
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
             for (int x = hx - 125; x <= hx + 125; x++) {
                 for (int z = hz - 125; z <= hz + 125; z++) {
-                    for (int y = -64; y < 180; y++) blocks.add(level.getBlockState(pos.set(x, y, z)).getBlock());
+                    for (int y = -64; y < 220; y++) blocks.add(level.getBlockState(pos.set(x, y, z)).getBlock());
                 }
             }
             Set<String> result = new TreeSet<>();
