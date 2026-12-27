@@ -104,10 +104,31 @@ public class BrokkenTest implements FabricClientGameTest {
 
     private final java.util.Map<Long, Integer> heights = new java.util.HashMap<>();
 
-    /** Height of the bare land, without generating trees and caves. */
+    /** The earliest step of making a chunk that already has its land. Step names differ between versions. */
+    private static net.minecraft.world.level.chunk.status.ChunkStatus landStep() {
+        for (String name : new String[]{"NOISE", "TERRAIN", "CARVERS"}) {
+            try {
+                return (net.minecraft.world.level.chunk.status.ChunkStatus) net.minecraft.world.level.chunk.status.ChunkStatus.class.getField(name).get(null);
+            } catch (ReflectiveOperationException e) {
+                // try the next one
+            }
+        }
+        LOG.info("STEP chunk steps {}", java.util.Arrays.toString(net.minecraft.world.level.chunk.status.ChunkStatus.class.getFields()));
+        return net.minecraft.world.level.chunk.status.ChunkStatus.FULL;
+    }
+
+    /** Height of the land. Water counts as very low. */
     private int land(ServerLevel level, int x, int z) {
-        return heights.computeIfAbsent(((long) x << 32) ^ (z & 0xffffffffL), key ->
-            level.getChunk(x >> 4, z >> 4, net.minecraft.world.level.chunk.status.ChunkStatus.SURFACE, true).getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG).getFirstAvailable(x & 15, z & 15));
+        return heights.computeIfAbsent(((long) x << 32) ^ (z & 0xffffffffL), key -> {
+            var chunk = level.getChunk(x >> 4, z >> 4, landStep(), true);
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            for (int y = 210; y > 50; y--) {
+                var block = chunk.getBlockState(pos.set(x, y, z));
+                if (block.isAir()) continue;
+                return block.getFluidState().isEmpty() ? y + 1 : 0;
+            }
+            return 0;
+        });
     }
 
     /** Finds a hill: high in the middle, low where the camera stands. */
