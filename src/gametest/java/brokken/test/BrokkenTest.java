@@ -1,35 +1,31 @@
 package brokken.test;
 
-import brokken.utility.gui.BrokkenModulesScreen;
-import com.mojang.datafixers.util.Pair;
-import meteordevelopment.meteorclient.gui.GuiThemes;
-import meteordevelopment.meteorclient.gui.tabs.Tab;
-import meteordevelopment.meteorclient.gui.tabs.Tabs;
 import meteordevelopment.meteorclient.settings.Setting;
-import meteordevelopment.meteorclient.systems.hud.Hud;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.render.Freecam;
-import meteordevelopment.meteorclient.utils.entity.fakeplayer.FakePlayerManager;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.core.HolderSet;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
-import net.minecraft.world.level.levelgen.structure.Structure;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import brokken.utility.WurstModule;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
 
 /** Takes pictures of the real modules for the store page. */
 public class BrokkenTest implements FabricClientGameTest {
@@ -97,20 +93,184 @@ public class BrokkenTest implements FabricClientGameTest {
         double dx = tx - x, dy = ty - (y + 1.62), dz = tz - z;
         double yaw = Math.toDegrees(Math.atan2(-dx, dz)), pitch = -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
         command(String.format(Locale.ROOT, "tp @p %.2f %.2f %.2f %.2f %.2f", x, y, z, yaw, pitch));
-        context.waitTicks(moved++ == 0 ? 160 : 40);
+        context.waitTicks(moved++ == 0 ? 200 : 50);
     }
 
-    /** Looks at a place from a side. Degrees go around it. */
-    private void around(BlockPos at, int distance, int above, double degrees) {
-        double x = at.getX() + Math.cos(Math.toRadians(degrees)) * distance, z = at.getZ() + Math.sin(Math.toRadians(degrees)) * distance;
-        int y = Math.max(ground((int) x, (int) z), at.getY()) + above;
-        look(x, y, z, at.getX(), at.getY() + 3, at.getZ());
+    /** Everything the base is made of. */
+    private static final Set<String> BUILT = Set.of("chest", "barrel", "spruce_planks", "deepslate_tiles", "bookshelf", "enchanting_table", "lantern", "red_carpet", "red_bed", "diamond_block", "gold_block", "emerald_block", "netherite_block", "anvil", "crafting_table", "blast_furnace", "ender_chest", "sea_lantern", "stripped_spruce_log");
+
+    private int hx, hz, dx, dz, low;
+    private int baseY;
+
+    /** Finds a hill: high in the middle, low where the camera stands. */
+    private void findHill() {
+        int[] found = world.getServer().computeOnServer(server -> {
+            ServerLevel level = server.overworld();
+            var generator = level.getChunkSource().getGenerator();
+            var state = level.getChunkSource().randomState();
+            double best = -1e9;
+            int[] result = null;
+            int[][] sides = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+            for (int x = -1500; x <= 1500; x += 50) {
+                for (int z = -1500; z <= 1500; z += 50) {
+                    int h = generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, state);
+                    if (h < 88 || h > 125) continue;
+                    var biome = level.getUncachedNoiseBiome(x >> 2, h >> 2, z >> 2);
+                    if (!(biome.is(Biomes.PLAINS) || biome.is(Biomes.MEADOW) || biome.is(Biomes.SUNFLOWER_PLAINS) || biome.is(Biomes.FOREST) || biome.is(Biomes.CHERRY_GROVE))) continue;
+                    for (int[] d : sides) {
+                        int far = generator.getBaseHeight(x + d[0] * 54, z + d[1] * 54, Heightmap.Types.OCEAN_FLOOR_WG, level, state);
+                        if (far < 66 || h - far < 20) continue;
+                        int near = generator.getBaseHeight(x + d[0] * 14, z + d[1] * 14, Heightmap.Types.OCEAN_FLOOR_WG, level, state);
+                        int left = generator.getBaseHeight(x + d[1] * 14, z + d[0] * 14, Heightmap.Types.OCEAN_FLOOR_WG, level, state);
+                        int right = generator.getBaseHeight(x - d[1] * 14, z - d[0] * 14, Heightmap.Types.OCEAN_FLOOR_WG, level, state);
+                        int cover = Math.min(near, Math.min(left, right)) - far;
+                        if (cover < 16) continue;
+                        double score = cover - Math.abs(h - far - 30) * 0.7 + (biome.is(Biomes.FOREST) ? -12 : 0);
+                        if (score > best) {
+                            best = score;
+                            result = new int[]{x, z, d[0], d[1], far, h};
+                        }
+                    }
+                }
+            }
+            return result;
+        });
+        LOG.info("STEP hill {}", java.util.Arrays.toString(found));
+        if (found == null) throw new IllegalStateException("No hill");
+        hx = found[0];
+        hz = found[1];
+        dx = found[2];
+        dz = found[3];
+        low = found[4];
+        baseY = low + 3;
+    }
+
+    /** All blocks that are there before anything is built. */
+    private JsonObject natural() {
+        Set<String> names = world.getServer().computeOnServer(server -> {
+            ServerLevel level = server.overworld();
+            Set<net.minecraft.world.level.block.Block> blocks = new java.util.HashSet<>();
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            for (int x = hx - 125; x <= hx + 125; x++) {
+                for (int z = hz - 125; z <= hz + 125; z++) {
+                    for (int y = -64; y < 180; y++) blocks.add(level.getBlockState(pos.set(x, y, z)).getBlock());
+                }
+            }
+            Set<String> result = new TreeSet<>();
+            for (var block : blocks) result.add(BuiltInRegistries.BLOCK.getKey(block).toString());
+            return result;
+        });
+        JsonArray list = new JsonArray();
+        for (String name : names) if (!BUILT.contains(name.replace("minecraft:", ""))) list.add(name);
+        LOG.info("STEP natural {}", list);
+        JsonObject settings = new JsonObject();
+        settings.add("Natural Blocks", list);
+        return settings;
+    }
+
+    private void wurst(String name, JsonObject values) {
+        context.runOnClient(mc -> {
+            WurstModule module = (WurstModule) Modules.get().get(name);
+            for (var setting : module.feature.getSettings().values()) {
+                if (values.has(setting.getName())) setting.fromJson(values.get(setting.getName()));
+            }
+        });
+        on(name);
+    }
+
+    private void off(String name) {
+        context.runOnClient(mc -> Modules.get().get(name).toggle());
+    }
+
+    private void fill(int x1, int y1, int z1, int x2, int y2, int z2, String block) {
+        command("fill " + (hx + x1) + " " + (baseY + y1) + " " + (hz + z1) + " " + (hx + x2) + " " + (baseY + y2) + " " + (hz + z2) + " " + block);
+    }
+
+    private void put(int x, int y, int z, String block) {
+        command("setblock " + (hx + x) + " " + (baseY + y) + " " + (hz + z) + " " + block);
+    }
+
+    /** A furnished base inside the hill: a hall with a lookout on top. */
+    private void build() {
+        fill(-8, 0, -6, 8, 7, 6, "deepslate_tiles");
+        fill(-7, 0, -5, 7, 0, 5, "spruce_planks");
+        fill(-7, 1, -5, 7, 6, 5, "air");
+        fill(-4, 7, -4, 4, 11, 4, "deepslate_tiles");
+        fill(-3, 8, -3, 3, 10, 3, "air");
+        for (int[] c : new int[][]{{-7, -5}, {7, -5}, {-7, 5}, {7, 5}, {-2, -5}, {2, -5}}) fill(c[0], 1, c[1], c[0], 6, c[1], "stripped_spruce_log");
+        fill(-6, 1, -5, -3, 3, -5, "barrel[facing=south]");
+        fill(3, 1, -5, 6, 3, -5, "barrel[facing=south]");
+        for (int x : new int[]{-6, -4, 3, 5}) {
+            put(x, 1, -4, "chest[facing=south,type=right]");
+            put(x + 1, 1, -4, "chest[facing=south,type=left]");
+        }
+        fill(-1, 1, -5, 1, 4, -5, "bookshelf");
+        fill(-1, 1, -4, 1, 1, -4, "bookshelf");
+        put(0, 1, -2, "enchanting_table");
+        fill(-7, 1, -2, -7, 2, 1, "blast_furnace[facing=east,lit=true]");
+        put(-7, 1, 2, "crafting_table");
+        put(-7, 1, 3, "anvil[facing=north]");
+        for (int z : new int[]{-2, 0}) {
+            put(7, 1, z, "chest[facing=west,type=right]");
+            put(7, 1, z + 1, "chest[facing=west,type=left]");
+        }
+        fill(7, 3, -2, 7, 3, 1, "barrel[facing=west]");
+        put(7, 1, 3, "ender_chest[facing=west]");
+        fill(4, 1, 0, 5, 1, 1, "diamond_block");
+        put(4, 2, 0, "netherite_block");
+        put(5, 2, 0, "diamond_block");
+        put(5, 1, 2, "gold_block");
+        put(4, 1, 2, "emerald_block");
+        fill(-1, 1, -1, 1, 1, 4, "red_carpet");
+        put(-5, 1, 4, "red_bed[part=foot,facing=west]");
+        put(-6, 1, 4, "red_bed[part=head,facing=west]");
+        for (int[] c : new int[][]{{-4, -2}, {4, -2}, {-4, 2}, {4, 2}, {0, 1}}) put(c[0], 6, c[1], "lantern[hanging=true]");
+        for (int[] c : new int[][]{{-3, 0}, {3, 0}}) put(c[0], 0, c[1], "sea_lantern");
+        String[] metal = {"netherite", "diamond"};
+        for (int i = 0; i < 2; i++) {
+            command("summon armor_stand " + (hx + (i == 0 ? -2.5 : 3.5)) + " " + (baseY + 1) + " " + (hz - 1.5) + " {Rotation:[0f,0f],ShowArms:1b,NoBasePlate:1b,equipment:{head:{id:\"minecraft:" + metal[i] + "_helmet\"},chest:{id:\"minecraft:" + metal[i] + "_chestplate\"},legs:{id:\"minecraft:" + metal[i] + "_leggings\"},feet:{id:\"minecraft:" + metal[i] + "_boots\"},mainhand:{id:\"minecraft:" + metal[i] + "_sword\"}}}");
+        }
+        context.waitTicks(20);
+    }
+
+    /** A long mining tunnel under the hill with side tunnels, like players dig. */
+    private void dig() {
+        int y = -10;
+        if (dx != 0) fill(-45, y - 1, -20, 45, y + 3, 20, "stone");
+        else fill(-20, y - 1, -45, 20, y + 3, 45, "stone");
+        tunnel(-44, 0, 44, 0, y);
+        for (int i = -42; i <= 42; i += 6) tunnel(i, -18, i, 18, y);
+        context.waitTicks(20);
+    }
+
+    private void tunnel(int a1, int b1, int a2, int b2, int y) {
+        if (dx != 0) fill(a1, y, b1, a2, y + 1, b2, "air");
+        else fill(b1, y, a1, b2, y + 1, a2, "air");
+    }
+
+    /** The camera on the low side of the hill. Side moves it left or right. */
+    private void face(int distance, double above, int side, double lookUp) {
+        double x = hx + dx * distance + dz * side, z = hz + dz * distance + dx * side;
+        double y = Math.max(ground((int) x, (int) z), low) + above;
+        look(x, y, z, hx, baseY + lookUp, hz);
+    }
+
+    private void camera(double x, double y, double z, double tx, double ty, double tz) {
+        context.runOnClient(mc -> {
+            Freecam freecam = Modules.get().get(Freecam.class);
+            freecam.pos.set(x, y, z);
+            freecam.prevPos.set(x, y, z);
+            double ax = tx - x, ay = ty - y, az = tz - z;
+            freecam.yaw = freecam.lastYaw = (float) Math.toDegrees(Math.atan2(-ax, az));
+            freecam.pitch = freecam.lastPitch = (float) -Math.toDegrees(Math.atan2(ay, Math.sqrt(ax * ax + az * az)));
+        });
+        context.waitTicks(30);
     }
 
     @Override
     public void runTest(ClientGameTestContext context) {
         this.context = context;
-        context.getInput().resizeWindow(2560, 1440);
+        context.getInput().resizeWindow(1080, 1920);
         context.runOnClient(mc -> {
             mc.options.renderDistance().set(9);
             mc.options.gamma().set(0.6);
@@ -128,253 +288,100 @@ public class BrokkenTest implements FabricClientGameTest {
             command("gamerule send_command_feedback false");
             command("effect give @p night_vision 1 0 true");
             command("gamemode spectator @p");
+            command("time set 1500");
+            findHill();
 
-            BlockPos village = world.getServer().computeOnServer(server -> {
-                ServerLevel level = server.overworld();
-                Holder<Structure> kind = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.VILLAGE_PLAINS);
-                Pair<BlockPos, Holder<Structure>> found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(kind), BlockPos.ZERO, 60, false);
-                return found == null ? level.getHeightmapPos(Heightmap.Types.WORLD_SURFACE, BlockPos.ZERO) : found.getFirst();
-            });
-            BlockPos center = new BlockPos(village.getX() + 8, ground(village.getX() + 8, village.getZ() + 8), village.getZ() + 8);
-            LOG.info("STEP village at {}", center);
-
-            scene("village", () -> {
-                command("time set 12200");
-                for (int i = 0; i < 6; i++) {
-                    around(center, 46, 10, i * 60);
-                    shot("village_" + i);
-                }
-            });
-
-            scene("cherry", () -> {
-                BlockPos cherry = world.getServer().computeOnServer(server -> {
-                    var found = server.overworld().findClosestBiome3d(biome -> biome.is(Biomes.CHERRY_GROVE), BlockPos.ZERO, 6400, 32, 64);
-                    return found == null ? null : found.getFirst();
-                });
-                LOG.info("STEP cherry at {}", cherry);
-                if (cherry == null) return;
-                BlockPos at = new BlockPos(cherry.getX(), ground(cherry.getX(), cherry.getZ()), cherry.getZ());
-                command("time set 12200");
-                for (int i = 0; i < 4; i++) {
-                    around(at, 40, 12, i * 90);
-                    shot("cherry_" + i);
+            scene("hill", () -> {
+                face(54, 5, 0, 8);
+                JsonObject natural = natural();
+                build();
+                int[][] views = {{54, 5, 0}, {48, 8, 22}, {48, 8, -22}, {40, 4, 8}};
+                for (int i = 0; i < views.length; i++) {
+                    face(views[i][0], views[i][1], views[i][2], 8);
+                    context.waitTicks(40);
+                    shot("hill_" + i + "_off");
+                    wurst("base-finder", natural);
+                    context.waitTicks(210);
+                    shot("hill_" + i + "_on");
+                    off("base-finder");
+                    if (i == 0) {
+                        wurst("base-finder", JsonParser.parseString("{\"Natural Blocks\":\"default\"}").getAsJsonObject());
+                        context.waitTicks(210);
+                        shot("hill_default");
+                        off("base-finder");
+                    }
                 }
             });
 
-            scene("mobs", () -> {
-                command("time set 18000");
-                around(center, 30, 6, 0);
-                String[] mobs = {"zombie", "skeleton", "creeper", "spider", "enderman", "witch", "zombie", "skeleton", "creeper", "husk", "pillager", "zombie", "cow", "sheep", "pig", "horse"};
-                java.util.Random random = new java.util.Random(7);
-                for (int i = 0; i < 34; i++) {
-                    int x = center.getX() + random.nextInt(57) - 28, z = center.getZ() + random.nextInt(57) - 28;
-                    command("summon " + mobs[i % mobs.length] + " " + x + " " + ground(x, z) + " " + z + " {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[" + random.nextInt(360) + "f,0f]}");
+            scene("tunnels", () -> {
+                face(54, 5, 0, 8);
+                JsonObject natural = natural();
+                build();
+                dig();
+                int[][] views = {{52, 34, 0}, {46, 40, 26}, {58, 24, -16}};
+                for (int i = 0; i < views.length; i++) {
+                    face(views[i][0], views[i][1], views[i][2], -6);
+                    shot("tunnel_" + i + "_off");
+                    on("tunnel-esp", "height", "2");
+                    context.waitTicks(60);
+                    shot("tunnel_" + i + "_on");
+                    wurst("base-finder", natural);
+                    context.waitTicks(210);
+                    shot("tunnel_" + i + "_both");
+                    off("base-finder");
+                    off("tunnel-esp");
                 }
-                String kinds = "zombie,skeleton,creeper,spider,enderman,witch,husk,pillager,cow,sheep,pig,horse,villager,iron_golem,cat";
-                on("esp", "entities", kinds, "mode", "Shader");
-                on("fullbright", "mode", "Gamma");
-                for (int i = 0; i < 4; i++) {
-                    around(center, 34, 9, i * 90);
-                    shot("esp_shader_" + i);
-                }
-                on("tracers", "entities", kinds);
-                for (int i = 0; i < 3; i++) {
-                    around(center, 34, 9, i * 120);
-                    shot("esp_tracers_" + i);
-                }
-                on("esp", "mode", "Box");
-                around(center, 34, 9, 0);
-                shot("esp_box_0");
-                around(center, 34, 9, 180);
-                shot("esp_box_1");
-            });
-            command("kill @e[type=!player,type=!villager,type=!iron_golem]");
-
-            scene("storage", () -> {
-                command("time set 13200");
-                around(center, 30, 6, 0);
-                String[] blocks = {"chest", "chest", "barrel", "ender_chest", "chest", "purple_shulker_box", "trapped_chest", "furnace", "chest", "barrel"};
-                java.util.Random random = new java.util.Random(11);
-                for (int i = 0; i < 60; i++) {
-                    int x = center.getX() + random.nextInt(61) - 30, z = center.getZ() + random.nextInt(61) - 30;
-                    int y = ground(x, z) - 4 - random.nextInt(22);
-                    command("setblock " + x + " " + y + " " + z + " " + blocks[i % blocks.length]);
-                }
-                on("storage-esp", "mode", "Box", "shape-mode", "Both");
-                for (int i = 0; i < 4; i++) {
-                    around(center, 34, 20, 30 + i * 90);
-                    shot("storage_box_" + i);
-                }
-                on("storage-esp", "mode", "Shader");
-                for (int i = 0; i < 4; i++) {
-                    around(center, 34, 20, 30 + i * 90);
-                    shot("storage_shader_" + i);
-                }
-            });
-
-            scene("xray", () -> {
-                command("time set 6000");
-                on("xray");
-                context.waitTicks(40);
-                for (int i = 0; i < 4; i++) {
-                    double angle = Math.toRadians(i * 90 + 20);
-                    look(center.getX(), i % 2 == 0 ? -30 : 20, center.getZ(), center.getX() + Math.cos(angle) * 40, i % 2 == 0 ? -58 : -10, center.getZ() + Math.sin(angle) * 40);
-                    context.waitTicks(50);
-                    shot("xray_" + i);
-                }
-            });
-
-            scene("cave", () -> {
-                command("time set 18000");
-                double[] spot = world.getServer().computeOnServer(server -> cave(server.overworld(), center));
-                LOG.info("STEP cave {}", java.util.Arrays.toString(spot));
-                if (spot == null) return;
-                look(spot[0], spot[1], spot[2], spot[3], spot[4], spot[5]);
-                context.waitTicks(40);
-                shot("cave_dark");
-                on("fullbright", "mode", "Gamma");
-                context.waitTicks(40);
-                shot("cave_bright");
-            });
-
-            scene("night", () -> {
-                command("time set 18000");
-                for (int i = 0; i < 3; i++) {
-                    around(center, 46, 10, i * 60);
-                    shot("night_dark_" + i);
-                    on("fullbright", "mode", "Gamma");
-                    context.waitTicks(20);
-                    shot("night_bright_" + i);
-                    context.runOnClient(mc -> Modules.get().get("fullbright").toggle());
-                }
-            });
-
-            scene("players", () -> {
-                command("time set 12000");
-                command("gamemode creative @p");
-                for (String slot : List.of("head:helmet", "chest:chestplate", "legs:leggings", "feet:boots")) {
-                    String[] part = slot.split(":");
-                    command("item replace entity @p armor." + part[0] + " with netherite_" + part[1] + "[enchantments={protection:4,unbreaking:3}]");
-                }
-                command("item replace entity @p weapon.mainhand with netherite_sword[enchantments={sharpness:5,fire_aspect:2}]");
-                command("item replace entity @p weapon.offhand with totem_of_undying");
-                context.runOnClient(mc -> mc.player.getAbilities().flying = true);
-                String[] names = {"Enemy1", "Enemy2", "Enemy3"};
-                for (int i = 0; i < names.length; i++) {
-                    String name = names[i];
-                    int x = center.getX() + 12 - i * 9, z = center.getZ() + i * 6 - 5;
-                    look(x, ground(x, z), z, center.getX() + 30, ground(x, z) + 1.6, center.getZ());
-                    context.runOnClient(mc -> FakePlayerManager.add(name, 20, true));
-                }
-                on("nametags", "entities", "player", "scale", "1.6");
-                on("esp", "entities", "player", "mode", "Shader");
-                for (int i = 0; i < 4; i++) {
-                    around(center, 24, 3, -30 + i * 20);
-                    shot("players_" + i);
-                }
-                on("chams", "entities", "player");
-                around(center, 24, 3, 0);
-                shot("players_chams");
-                context.runOnClient(mc -> FakePlayerManager.clear());
-            });
-
-            scene("bow", () -> {
-                command("time set 12200");
-                command("item replace entity @p weapon.mainhand with bow");
-                command("give @p arrow 64");
-                on("trajectories");
-                around(center, 40, 6, 120);
-                context.runOnClient(mc -> mc.options.keyUse.setDown(true));
-                context.waitTicks(30);
-                shot("bow");
-                context.runOnClient(mc -> mc.options.keyUse.setDown(false));
-                command("item replace entity @p weapon.mainhand with netherite_sword");
             });
 
             scene("freecam", () -> {
-                command("time set 12200");
-                int x = center.getX() + 20, z = center.getZ();
-                look(x, ground(x, z), z, center.getX(), center.getY() + 2, center.getZ());
+                face(54, 5, 0, 8);
+                build();
+                command("gamemode creative @p");
+                for (String slot : List.of("head:helmet", "chest:chestplate", "legs:leggings", "feet:boots")) {
+                    String[] part = slot.split(":");
+                    command("item replace entity @p armor." + part[0] + " with netherite_" + part[1]);
+                }
+                command("item replace entity @p weapon.mainhand with netherite_pickaxe");
+                double px = hx + dx * 44 + 0.5, pz = hz + dz * 44 + 0.5;
+                double py = ground((int) Math.floor(px), (int) Math.floor(pz));
+                look(px, py, pz, hx, baseY + 8, hz);
+                context.waitTicks(20);
                 on("freecam");
-                context.runOnClient(mc -> {
-                    Freecam freecam = Modules.get().get(Freecam.class);
-                    double fx = x + 5, fy = mc.player.getY() + 4.5, fz = z + 5;
-                    freecam.pos.set(fx, fy, fz);
-                    freecam.prevPos.set(fx, fy, fz);
-                    double dx = x - 4 - fx, dy = mc.player.getY() + 1 - fy, dz = z - 4 - fz;
-                    freecam.yaw = freecam.lastYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
-                    freecam.pitch = freecam.lastPitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
-                });
-                context.waitTicks(10);
-                shot("freecam");
+                for (int i = 0; i < 3; i++) {
+                    double back = 4 + i * 1.5, side = 2.2 - i * 2.2;
+                    camera(px + dx * back + dz * side, py + 2.6 + i, pz + dz * back + dx * side, hx + dz * side * 2, baseY + 7, hz + dx * side * 2);
+                    shot("cam_out_" + i);
+                }
+                context.runOnClient(mc -> mc.options.fov().set(90));
+                double[][] inside = {{6, 3.6, 4.6, -3, 1.2, -4}, {-6, 3.8, 3, 4, 1, -4}, {0.5, 3.4, 5.2, 0.5, 1.8, -5}, {-5.5, 4.4, 4.5, 5, 0.6, -1}};
+                for (int i = 0; i < inside.length; i++) {
+                    double[] v = inside[i];
+                    camera(hx + v[0], baseY + v[1], hz + v[2], hx + v[3], baseY + v[4], hz + v[5]);
+                    context.waitTicks(40);
+                    shot("cam_in_" + i);
+                }
+                context.runOnClient(mc -> mc.options.fov().set(75));
             });
 
-            String[] busy = {"kill-aura", "auto-totem", "velocity", "no-fall", "sprint", "esp", "storage-esp", "fullbright", "nametags", "auto-armor", "crystal-aura", "surround", "elytra-fly", "speed", "step", "auto-eat", "auto-tool", "auto-replenish", "inventory-tweaks", "tracers", "better-tooltips", "zoom", "no-slow", "jesus", "scaffold"};
-            for (String time : List.of("12200")) {
-                scene("menu", () -> {
-                    command("time set " + time);
-                    around(center, 46, 10, 60);
-                    Hud.get().active = false;
-                    context.runOnClient(mc -> {
-                        for (String name : busy) {
-                            Module module = Modules.get().get(name);
-                            if (module == null) LOG.error("PROBLEM no module {}", name);
-                            else {
-                                module.favorite = List.of("kill-aura", "esp", "elytra-fly", "storage-esp", "auto-totem", "xray").contains(name);
-                                if (!module.isActive() && !name.equals("scaffold")) module.toggle();
-                            }
-                        }
-                    });
-                    around(center, 46, 10, 60);
-                    for (String page : List.of("all", "favorites", "combat", "movement", "render")) {
-                        context.runOnClient(mc -> mc.gui.setScreen(new BrokkenModulesScreen(GuiThemes.get(), page)));
-                        context.waitTicks(10);
-                        shot("menu_" + time + "_" + page);
-                    }
-                    for (String name : List.of("kill-aura", "esp")) {
-                        context.runOnClient(mc -> mc.gui.setScreen(GuiThemes.get().moduleScreen(Modules.get().get(name))));
-                        context.waitTicks(10);
-                        shot("settings_" + time + "_" + name);
-                    }
-                    context.runOnClient(mc -> mc.gui.setScreen(null));
-                    Hud.get().active = true;
-                    for (int i = 0; i < 3; i++) {
-                        around(center, 30, 4, 60 + i * 60);
-                        shot("hud_" + time + "_" + i);
-                    }
-                });
-            }
-        }
-    }
-
-    /** The longest view in a dark cave near a place: where to stand, then where to look. */
-    private static double[] cave(ServerLevel level, BlockPos near) {
-        double best = 0;
-        double[] result = null;
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int x = near.getX() - 72; x <= near.getX() + 72; x += 4) {
-            for (int z = near.getZ() - 72; z <= near.getZ() + 72; z += 4) {
-                for (int y = -50; y < 45; y += 2) {
-                    if (!level.getBlockState(pos.set(x, y, z)).isAir() || !level.getBlockState(pos.set(x, y + 1, z)).isAir()) continue;
-                    if (level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) < y + 8) continue;
-                    for (int turn = 0; turn < 16; turn++) {
-                        double dx = Math.cos(turn * Math.PI / 8), dz = Math.sin(turn * Math.PI / 8);
-                        double open = 0;
-                        for (double spread : new double[]{-0.35, 0, 0.35}) {
-                            for (double tilt : new double[]{-0.2, 0, 0.15}) {
-                                int far = 0;
-                                while (far < 40 && level.getBlockState(pos.set((int) Math.floor(x + (dx - dz * spread) * far), (int) Math.floor(y + 1 + tilt * far), (int) Math.floor(z + (dz + dx * spread) * far))).isAir()) far++;
-                                open += Math.min(far, 34);
-                            }
-                        }
-                        if (open > best) {
-                            best = open;
-                            result = new double[]{x + 0.5, y, z + 0.5, x + dx * 20, y - 1, z + dz * 20};
-                        }
-                    }
+            scene("chunks", () -> {
+                int cx = hx + 1200, cz = hz + 400;
+                for (int i = 0; i < 40 && ground(cx, cz) < 68; i++) cx += 200;
+                int g = ground(cx, cz);
+                context.runOnClient(mc -> mc.options.renderDistance().set(5));
+                look(cx, g + 60, cz, cx + 60, g, cz);
+                context.waitTicks(300);
+                command("tp @p " + (cx + 3000) + " 160 " + cz);
+                context.waitTicks(400);
+                context.runOnClient(mc -> mc.options.renderDistance().set(15));
+                wurst("new-chunks", JsonParser.parseString("{\"Altitude\":" + Math.min(g + 6, 320) + ",\"Opacity\":0.5,\"Style\":\"Square\"}").getAsJsonObject());
+                double[][] views = {{-70, 75, 0}, {-30, 110, 0}, {-90, 55, 40}};
+                for (int i = 0; i < views.length; i++) {
+                    double[] v = views[i];
+                    look(cx + v[0], g + v[1], cz + v[2], cx + 60, g, cz);
+                    context.waitTicks(i == 0 ? 900 : 200);
+                    shot("chunks_" + i);
                 }
-            }
+            });
         }
-        return result;
     }
 }

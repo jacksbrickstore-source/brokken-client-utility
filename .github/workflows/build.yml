@@ -11,11 +11,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { id: a, scenes: "mobs" }
-          - { id: b, scenes: "storage,bow" }
-          - { id: c, scenes: "xray,cave,freecam" }
-          - { id: d, scenes: "players,night" }
-          - { id: e, scenes: "menu" }
+          - { id: a, scenes: "hill" }
+          - { id: b, scenes: "tunnels" }
+          - { id: c, scenes: "freecam" }
+          - { id: d, scenes: "chunks" }
     env:
       SHOTS: ${{ matrix.scenes }}
     steps:
