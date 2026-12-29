@@ -184,7 +184,8 @@ public class BrokkenTest implements FabricClientGameTest {
                 else if (pick < 0.36) put(x, y, tz + depth, balls[random.nextInt(balls.length)]);
             }
         }
-        for (int[] s : new int[][]{{0, 22}, {0, 23}, {0, 24}, {-1, 23}, {1, 23}, {0, 25}, {-2, 23}, {2, 23}}) put(s[0], s[1], tz, "glowstone");
+        String[] star = {"0001000", "0011100", "1111111", "0111110", "0111110", "0110110", "1100011"};
+        for (int row = 0; row < 7; row++) for (int col = 0; col < 7; col++) if (star[row].charAt(col) == '1') put(col - 3, 28 - row, tz, "glowstone");
         cabin(-19, -15);
         cabin(19, -15);
         // small presents under the tree
@@ -199,7 +200,10 @@ public class BrokkenTest implements FabricClientGameTest {
                 put(side, 3, z, "lantern");
             }
         }
-        fill(-3, -1, 5, 3, -1, 31, "packed_ice");
+        fill(-3, -1, 5, 3, -1, 31, "red_wool");
+        fill(-3, -1, 5, -3, -1, 31, "white_wool");
+        fill(3, -1, 5, 3, -1, 31, "white_wool");
+        for (int x = -16; x <= 16; x += 4) for (int y : new int[]{2, 6}) for (int z : new int[]{7, 13}) put(x, y, z, "light[level=15]");
         for (int i = 0; i < 26; i++) {
             int x = -22 + random.nextInt(45), z = 6 + random.nextInt(22);
             if (Math.abs(x) > 5) put(x, 0, z, "snow[layers=" + (1 + random.nextInt(3)) + "]");
@@ -269,7 +273,7 @@ public class BrokkenTest implements FabricClientGameTest {
             command("gamerule show_advancement_messages false");
             command("gamerule max_block_modifications 200000");
             command("gamemode spectator @p");
-            command("time set 13400");
+            command("time set 13000");
             village();
 
             scene("present", () -> {
@@ -285,19 +289,12 @@ public class BrokkenTest implements FabricClientGameTest {
                 shot("close_1");
                 view(0, 2, 11, 0, 4.4, 0);
                 shot("close_2");
-                command("weather rain");
-                context.waitTicks(140);
-                view(0, 3.5, 30, 0, 9, -8);
-                shot("snow_wide_0");
-                view(-5, 1.6, 14, 0, 4.2, 0);
-                shot("snow_close_0");
-                view(4, 5, 12, 0, 3.6, 0);
-                shot("snow_close_1");
-                command("weather clear");
-                context.waitTicks(140);
                 // the lid comes off and light shines out
                 fill(-5, 5, -4, 5, 10, 6, "air");
-                fill(-2, 0, -1, 2, 3, 3, "glowstone");
+                fill(-2, 2, -1, 2, 4, 3, "air");
+                fill(-2, 1, -1, 2, 1, 3, "glowstone");
+                fill(-2, 2, 0, -1, 4, 1, "purple_concrete");
+                fill(1, 2, 0, 2, 4, 1, "lime_concrete");
                 view(5, 9, 13, 0, 3.4, 0);
                 shot("open_0");
                 view(0, 7.5, 14, 0, 4, 0);
@@ -305,7 +302,7 @@ public class BrokkenTest implements FabricClientGameTest {
                 // the two mods
                 fill(-5, 0, -4, 5, 10, 6, "air");
                 present(-4, 1, 2, 4, "purple_concrete", "white_concrete");
-                present(4, 1, 2, 4, "black_concrete", "lime_concrete");
+                present(4, 1, 2, 4, "lime_concrete", "black_concrete");
                 view(0, 4.5, 19, 0, 5.5, 0);
                 shot("two_0");
                 view(0, 3, 17, 0, 6.5, 0);
@@ -352,7 +349,7 @@ public class BrokkenTest implements FabricClientGameTest {
                 for (int[] c : new int[][]{{-2, 14}, {0, 13}, {2, 14}, {-4, 11}, {4, 11}, {-1, 10}, {2, 10}}) {
                     command("summon zombie " + (ox + c[0] + 0.5) + " " + oy + " " + (oz + c[1] + 0.5) + " {Silent:1b,PersistenceRequired:1b,NoAI:" + (n++ < 3 ? 0 : 1) + "b,Rotation:[0f,0f],attributes:[{id:\"minecraft:max_health\",base:900},{id:\"minecraft:movement_speed\",base:0},{id:\"minecraft:knockback_resistance\",base:1}],Health:900f,equipment:{head:{id:\"minecraft:leather_helmet\",count:1,components:{\"minecraft:dyed_color\":13369344}},chest:{id:\"minecraft:leather_chestplate\",count:1,components:{\"minecraft:dyed_color\":13369344}}}}");
                 }
-                view(0, 0, 16.6, 0, 1.4, 12);
+                view(0, 0, 16.8, 0, 1.0, 12);
                 context.waitTicks(260);
                 shot("fight_off");
                 on("kill-aura", "entities", "zombie", "attack-when-holding", "All", "max-targets", "3", "rotate", "None");
@@ -365,18 +362,18 @@ public class BrokkenTest implements FabricClientGameTest {
 
             scene("year", () -> {
                 fill(-5, 0, -4, 5, 10, 6, "air");
-                number(2027, -15, 27, -20);
+                number(2027, -15, 31, -20);
                 command("time set 18000");
                 context.waitTicks(60);
-                double[][] eyes = {{0, 2, 31, 0, 17, -14}, {0, 1.5, 28, 0, 20, -16}, {6, 2, 30, 0, 17, -14}};
+                double[][] eyes = {{0, 2, 31, 0, 19, -14}, {0, 1.5, 26, 0, 24, -16}, {6, 2, 29, 0, 20, -14}};
                 for (int i = 0; i < eyes.length; i++) {
                     double[] e = eyes[i];
                     view(e[0], e[1], e[2], e[3], e[4], e[5]);
                     shot("year_" + i + "_plain");
                     for (int j = 0; j < 3; j++) {
-                        fireworks(6, 10 * i + j, 24, 48);
+                        fireworks(7, 10 * i + j, 30, 58);
                         context.waitTicks(7);
-                        fireworks(5, 100 + 10 * i + j, 20, 50);
+                        fireworks(6, 100 + 10 * i + j, 28, 60);
                         context.waitTicks(6 + j * 2);
                         shot("year_" + i + "_" + j);
                         context.waitTicks(30);
@@ -384,9 +381,9 @@ public class BrokkenTest implements FabricClientGameTest {
                 }
                 present(0, 1, 3, 5, "red_concrete", "gold_block");
                 view(0, 1.5, 28, 0, 16, -10);
-                fireworks(6, 50, 24, 48);
+                fireworks(7, 50, 30, 58);
                 context.waitTicks(7);
-                fireworks(5, 51, 20, 50);
+                fireworks(6, 51, 28, 60);
                 context.waitTicks(7);
                 shot("year_present");
             });
