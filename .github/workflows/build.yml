@@ -11,8 +11,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { id: a, scenes: "hill" }
-          - { id: c, scenes: "freecam" }
+          - { id: a, scenes: "present" }
+          - { id: b, scenes: "power" }
+          - { id: c, scenes: "fight" }
+          - { id: d, scenes: "year" }
     env:
       SHOTS: ${{ matrix.scenes }}
     steps:

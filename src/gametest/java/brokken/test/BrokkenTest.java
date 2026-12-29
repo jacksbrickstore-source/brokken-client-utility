@@ -96,216 +96,155 @@ public class BrokkenTest implements FabricClientGameTest {
         context.waitTicks(moved++ == 0 ? 200 : 50);
     }
 
-    /** Everything the base is made of. */
-    private static final Set<String> BUILT = Set.of("chest", "barrel", "spruce_planks", "deepslate_tiles", "bookshelf", "enchanting_table", "lantern", "red_carpet", "red_bed", "diamond_block", "gold_block", "emerald_block", "netherite_block", "anvil", "crafting_table", "blast_furnace", "ender_chest", "sea_lantern", "stripped_spruce_log");
-
-    private int hx, hz, dx, dz, low;
-    private int baseY;
-
-    private final java.util.Map<Long, Integer> heights = new java.util.HashMap<>();
-
-    /** The earliest step of making a chunk that already has its land. Step names differ between versions. */
-    private static net.minecraft.world.level.chunk.status.ChunkStatus landStep() {
-        for (String name : new String[]{"NOISE", "TERRAIN", "CARVERS"}) {
-            try {
-                return (net.minecraft.world.level.chunk.status.ChunkStatus) net.minecraft.world.level.chunk.status.ChunkStatus.class.getField(name).get(null);
-            } catch (ReflectiveOperationException e) {
-                // try the next one
-            }
-        }
-        LOG.info("STEP chunk steps {}", java.util.Arrays.toString(net.minecraft.world.level.chunk.status.ChunkStatus.class.getFields()));
-        return net.minecraft.world.level.chunk.status.ChunkStatus.FULL;
-    }
-
-    /** Height of the land. Water counts as very low. */
-    private int land(ServerLevel level, int x, int z) {
-        return heights.computeIfAbsent(((long) x << 32) ^ (z & 0xffffffffL), key -> {
-            var chunk = level.getChunk(x >> 4, z >> 4, landStep(), true);
-            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-            for (int y = 210; y > 50; y--) {
-                var block = chunk.getBlockState(pos.set(x, y, z));
-                if (block.isAir()) continue;
-                return block.getFluidState().isEmpty() ? y + 1 : 0;
-            }
-            return 0;
-        });
-    }
-
-    /** Finds a hill: high in the middle, low where the camera stands. */
-    private void findHill() {
-        int[][] sides = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-        double best = -1e9;
-        int[] found = null;
-        for (var biome : List.of(Biomes.MEADOW, Biomes.CHERRY_GROVE, Biomes.PLAINS)) {
-            BlockPos at = world.getServer().computeOnServer(server -> {
-                var pair = server.overworld().findClosestBiome3d(b -> b.is(biome), BlockPos.ZERO, 6400, 32, 64);
-                return pair == null ? null : pair.getFirst();
-            });
-            LOG.info("STEP {} at {}", biome, at);
-            if (at == null) continue;
-            for (int gx = -240; gx <= 240; gx += 30) {
-                int x = at.getX() + gx;
-                double before = best;
-                double[] row = world.getServer().computeOnServer(server -> {
-                    ServerLevel level = server.overworld();
-                    double top = before;
-                    double[] result = null;
-                    for (int gz = -240; gz <= 240; gz += 30) {
-                        int z = at.getZ() + gz, h = land(level, x, z);
-                        if (h < 86 || h > 170) continue;
-                        for (int[] d : sides) {
-                            int far = land(level, x + d[0] * 54, z + d[1] * 54);
-                            if (far < 66 || h - far < 18) continue;
-                            int near = land(level, x + d[0] * 14, z + d[1] * 14);
-                            int left = land(level, x + d[1] * 14, z + d[0] * 14), right = land(level, x - d[1] * 14, z - d[0] * 14);
-                            int cover = Math.min(near, Math.min(left, right)) - far;
-                            if (cover < 15) continue;
-                            double score = Math.min(cover, 26) - Math.abs(h - far - 30) * 0.7;
-                            if (score > top) {
-                                top = score;
-                                result = new double[]{x, z, d[0], d[1], far, h, score};
-                            }
-                        }
-                    }
-                    return result;
-                });
-                if (row != null) {
-                    best = row[6];
-                    found = java.util.Arrays.stream(row).mapToInt(v -> (int) v).toArray();
-                }
-            }
-            LOG.info("STEP hill {}", java.util.Arrays.toString(found));
-            if (best > 12) break;
-        }
-        if (found == null) throw new IllegalStateException("No hill");
-        hx = found[0];
-        hz = found[1];
-        dx = found[2];
-        dz = found[3];
-        low = found[4];
-        baseY = low + 3;
-    }
-
-    /** All blocks that are there before anything is built. */
-    private JsonObject natural() {
-        Set<String> names = world.getServer().computeOnServer(server -> {
-            ServerLevel level = server.overworld();
-            Set<net.minecraft.world.level.block.Block> blocks = new java.util.HashSet<>();
-            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-            for (int x = hx - 125; x <= hx + 125; x++) {
-                for (int z = hz - 125; z <= hz + 125; z++) {
-                    for (int y = -64; y < 220; y++) blocks.add(level.getBlockState(pos.set(x, y, z)).getBlock());
-                }
-            }
-            Set<String> result = new TreeSet<>();
-            for (var block : blocks) result.add(BuiltInRegistries.BLOCK.getKey(block).toString());
-            return result;
-        });
-        JsonArray list = new JsonArray();
-        for (String name : names) if (!BUILT.contains(name.replace("minecraft:", ""))) list.add(name);
-        LOG.info("STEP natural {}", list);
-        JsonObject settings = new JsonObject();
-        settings.add("Natural Blocks", list);
-        return settings;
-    }
-
-    private void wurst(String name, JsonObject values) {
-        context.runOnClient(mc -> {
-            WurstModule module = (WurstModule) Modules.get().get(name);
-            for (var setting : module.feature.getSettings().values()) {
-                if (values.has(setting.getName())) setting.fromJson(values.get(setting.getName()));
-            }
-        });
-        on(name);
-    }
-
     private void off(String name) {
         context.runOnClient(mc -> Modules.get().get(name).toggle());
     }
 
+    private int ox, oy, oz;
+
     private void fill(int x1, int y1, int z1, int x2, int y2, int z2, String block) {
-        command("fill " + (hx + x1) + " " + (baseY + y1) + " " + (hz + z1) + " " + (hx + x2) + " " + (baseY + y2) + " " + (hz + z2) + " " + block);
+        command("fill " + (ox + x1) + " " + (oy + y1) + " " + (oz + z1) + " " + (ox + x2) + " " + (oy + y2) + " " + (oz + z2) + " " + block);
     }
 
     private void put(int x, int y, int z, String block) {
-        command("setblock " + (hx + x) + " " + (baseY + y) + " " + (hz + z) + " " + block);
+        command("setblock " + (ox + x) + " " + (oy + y) + " " + (oz + z) + " " + block);
     }
 
-    /** A furnished base inside the hill: a hall with a lookout on top. */
-    private void build() {
-        fill(-8, 0, -6, 8, 7, 6, "deepslate_tiles");
-        fill(-7, 0, -5, 7, 0, 5, "spruce_planks");
-        fill(-7, 1, -5, 7, 6, 5, "air");
-        fill(-4, 7, -4, 4, 11, 4, "deepslate_tiles");
-        fill(-3, 8, -3, 3, 10, 3, "air");
-        for (int[] c : new int[][]{{-7, -5}, {7, -5}, {-7, 5}, {7, 5}, {-2, -5}, {2, -5}}) fill(c[0], 1, c[1], c[0], 6, c[1], "stripped_spruce_log");
-        fill(-6, 1, -5, -3, 3, -5, "barrel[facing=south]");
-        fill(3, 1, -5, 6, 3, -5, "barrel[facing=south]");
-        for (int x : new int[]{-6, -4, 3, 5}) {
-            put(x, 1, -4, "chest[facing=south,type=right]");
-            put(x + 1, 1, -4, "chest[facing=south,type=left]");
+    /** Camera and target, both counted from the middle of the scene. */
+    private void view(double x, double y, double z, double tx, double ty, double tz) {
+        look(ox + x + 0.5, oy + y, oz + z + 0.5, ox + tx + 0.5, oy + ty, oz + tz + 0.5);
+    }
+
+    private void present(int x, int z, int r, int h, String paper, String ribbon) {
+        fill(x - r, 0, z - r, x + r, h - 1, z + r, paper);
+        fill(x, 0, z - r, x, h - 1, z + r, ribbon);
+        fill(x - r, 0, z, x + r, h - 1, z, ribbon);
+        fill(x - r - (r > 1 ? 1 : 0), h, z - r - (r > 1 ? 1 : 0), x + r + (r > 1 ? 1 : 0), h, z + r + (r > 1 ? 1 : 0), paper);
+        fill(x, h, z - r - (r > 1 ? 1 : 0), x, h, z + r + (r > 1 ? 1 : 0), ribbon);
+        fill(x - r - (r > 1 ? 1 : 0), h, z, x + r + (r > 1 ? 1 : 0), h, z, ribbon);
+        if (r > 1) {
+            for (int s : new int[]{-1, 1}) {
+                put(x + s, h + 1, z, ribbon);
+                put(x + 2 * s, h + 2, z, ribbon);
+                put(x + s, h + 3, z, ribbon);
+            }
+            put(x, h + 1, z, ribbon);
+            put(x, h + 2, z, ribbon);
+        } else {
+            put(x, h + 1, z, ribbon);
         }
-        fill(-1, 1, -5, 1, 4, -5, "bookshelf");
-        fill(-1, 1, -4, 1, 1, -4, "bookshelf");
-        put(0, 1, -2, "enchanting_table");
-        fill(-7, 1, -2, -7, 2, 1, "blast_furnace[facing=east,lit=true]");
-        put(-7, 1, 2, "crafting_table");
-        put(-7, 1, 3, "anvil[facing=north]");
-        for (int z : new int[]{-2, 0}) {
-            put(7, 1, z, "chest[facing=west,type=right]");
-            put(7, 1, z + 1, "chest[facing=west,type=left]");
+    }
+
+    private void cabin(int x, int z) {
+        fill(x - 4, 0, z - 4, x + 4, 4, z + 4, "spruce_planks");
+        fill(x - 3, 0, z - 3, x + 3, 4, z + 3, "air");
+        for (int[] c : new int[][]{{-4, -4}, {4, -4}, {-4, 4}, {4, 4}}) fill(x + c[0], 0, z + c[1], x + c[0], 4, z + c[1], "stripped_spruce_log");
+        fill(x - 2, 2, z + 4, x - 2, 3, z + 4, "yellow_stained_glass");
+        fill(x + 2, 2, z + 4, x + 2, 3, z + 4, "yellow_stained_glass");
+        fill(x, 0, z + 4, x, 1, z + 4, "red_wool");
+        for (int i = 0; i <= 5; i++) {
+            fill(x - 5 + i, 5 + i, z - 5, x + 5 - i, 5 + i, z + 5, "dark_oak_planks");
+            fill(x - 5 + i, 6 + i, z - 5, x + 5 - i, 6 + i, z + 5, "snow_block");
         }
-        fill(7, 3, -2, 7, 3, 1, "barrel[facing=west]");
-        put(7, 1, 3, "ender_chest[facing=west]");
-        fill(4, 1, 0, 5, 1, 1, "diamond_block");
-        put(4, 2, 0, "netherite_block");
-        put(5, 2, 0, "diamond_block");
-        put(5, 1, 2, "gold_block");
-        put(4, 1, 2, "emerald_block");
-        fill(-1, 1, -1, 1, 1, 4, "red_carpet");
-        put(-5, 1, 4, "red_bed[part=foot,facing=west]");
-        put(-6, 1, 4, "red_bed[part=head,facing=west]");
-        for (int[] c : new int[][]{{-4, -2}, {4, -2}, {-4, 2}, {4, 2}, {0, 1}}) put(c[0], 6, c[1], "lantern[hanging=true]");
-        for (int[] c : new int[][]{{-3, 0}, {3, 0}}) put(c[0], 0, c[1], "sea_lantern");
-        String[] metal = {"netherite", "diamond"};
-        for (int i = 0; i < 2; i++) {
-            command("summon armor_stand " + (hx + (i == 0 ? -2.5 : 3.5)) + " " + (baseY + 1) + " " + (hz - 1.5) + " {Rotation:[0f,0f],ShowArms:1b,NoBasePlate:1b,equipment:{head:{id:\"minecraft:" + metal[i] + "_helmet\"},chest:{id:\"minecraft:" + metal[i] + "_chestplate\"},legs:{id:\"minecraft:" + metal[i] + "_leggings\"},feet:{id:\"minecraft:" + metal[i] + "_boots\"},mainhand:{id:\"minecraft:" + metal[i] + "_sword\"}}}");
-        }
-        context.waitTicks(20);
+        fill(x - 1, 2, z - 1, x + 1, 2, z + 1, "glowstone");
+        fill(x - 2, 0, z - 3, x - 1, 0, z - 3, "chest[facing=south]");
     }
 
-    /** A long mining tunnel under the hill with side tunnels, like players dig. */
-    private void dig() {
-        int y = -10;
-        if (dx != 0) fill(-45, y - 1, -20, 45, y + 3, 20, "stone");
-        else fill(-20, y - 1, -45, 20, y + 3, 45, "stone");
-        tunnel(-44, 0, 44, 0, y);
-        for (int i = -42; i <= 42; i += 6) tunnel(i, -18, i, 18, y);
-        context.waitTicks(20);
-    }
-
-    private void tunnel(int a1, int b1, int a2, int b2, int y) {
-        if (dx != 0) fill(a1, y, b1, a2, y + 1, b2, "air");
-        else fill(b1, y, a1, b2, y + 1, a2, "air");
-    }
-
-    /** The camera on the low side of the hill. Side moves it left or right. */
-    private void face(int distance, double above, int side, double lookUp) {
-        double x = hx + dx * distance + dz * side, z = hz + dz * distance + dx * side;
-        double y = Math.max(ground((int) x, (int) z), low) + above;
-        look(x, y, z, hx, baseY + lookUp, hz);
-    }
-
-    private void camera(double x, double y, double z, double tx, double ty, double tz) {
-        context.runOnClient(mc -> {
-            Freecam freecam = Modules.get().get(Freecam.class);
-            freecam.pos.set(x, y, z);
-            freecam.prevPos.set(x, y, z);
-            double ax = tx - x, ay = ty - y, az = tz - z;
-            freecam.yaw = freecam.lastYaw = (float) Math.toDegrees(Math.atan2(-ax, az));
-            freecam.pitch = freecam.lastPitch = (float) -Math.toDegrees(Math.atan2(ay, Math.sqrt(ax * ax + az * az)));
+    /** A snowy square with a Christmas tree, presents and two cabins. */
+    private void village() {
+        BlockPos at = world.getServer().computeOnServer(server -> {
+            var pair = server.overworld().findClosestBiome3d(b -> b.is(Biomes.SNOWY_PLAINS), BlockPos.ZERO, 6400, 32, 64);
+            return pair == null ? BlockPos.ZERO : pair.getFirst();
         });
+        ox = at.getX() + 60;
+        oz = at.getZ() + 60;
+        look(ox, 120, oz + 30, ox, 90, oz);
+        oy = Math.max(ground(ox, oz), 66);
+        LOG.info("STEP village {} {} {}", ox, oy, oz);
+        for (int y = 0; y < 40; y += 8) fill(-31, y, -31, 31, y + 7, 31, "air");
+        fill(-31, -4, -31, 31, -2, 31, "dirt");
+        fill(-31, -1, -31, 31, -1, 31, "snow_block");
+        // the tree
+        java.util.Random random = new java.util.Random(7);
+        int tz = -11;
+        fill(0, 0, tz, 0, 20, tz, "spruce_log");
+        String[] lights = {"shroomlight", "sea_lantern", "redstone_lamp[lit=true]", "glowstone", "verdant_froglight", "pearlescent_froglight"};
+        String[] balls = {"red_concrete", "gold_block", "light_blue_concrete", "magenta_concrete"};
+        for (int y = 2; y <= 21; y++) {
+            int tier = (y - 2) / 5, step = (y - 2) % 5;
+            double r = Math.max(0.6, 8.2 - tier * 1.9 - step * 0.95);
+            int n = (int) Math.ceil(r);
+            for (int x = -n; x <= n; x++) {
+                int depth = -1;
+                for (int z = 0; z <= n; z++) if (x * x + z * z <= r * r + 0.4) depth = z;
+                if (depth < 0) continue;
+                fill(x, y, tz - depth, x, y, tz + depth, "spruce_leaves[persistent=true]");
+                double pick = random.nextDouble();
+                if (pick < 0.24) put(x, y, tz + depth, lights[random.nextInt(lights.length)]);
+                else if (pick < 0.36) put(x, y, tz + depth, balls[random.nextInt(balls.length)]);
+            }
+        }
+        for (int[] s : new int[][]{{0, 22}, {0, 23}, {0, 24}, {-1, 23}, {1, 23}, {0, 25}, {-2, 23}, {2, 23}}) put(s[0], s[1], tz, "glowstone");
+        cabin(-19, -15);
+        cabin(19, -15);
+        // small presents under the tree
+        present(-7, -2, 1, 2, "blue_wool", "white_wool");
+        present(8, -3, 1, 2, "lime_wool", "red_wool");
+        present(-11, -4, 1, 1, "white_wool", "red_wool");
+        present(11, 0, 1, 1, "orange_wool", "white_wool");
+        // lamps along the path
+        for (int side : new int[]{-13, 13}) {
+            for (int z = 2; z <= 26; z += 8) {
+                fill(side, 0, z, side, 2, z, "spruce_fence");
+                put(side, 3, z, "lantern");
+            }
+        }
+        fill(-3, -1, 5, 3, -1, 31, "packed_ice");
+        for (int i = 0; i < 26; i++) {
+            int x = -22 + random.nextInt(45), z = 6 + random.nextInt(22);
+            if (Math.abs(x) > 5) put(x, 0, z, "snow[layers=" + (1 + random.nextInt(3)) + "]");
+        }
+        // snowmen
+        for (int x : new int[]{-9, 9}) {
+            fill(x - 1, 0, 9, x + 1, 1, 11, "snow_block");
+            put(x, 2, 10, "snow_block");
+            put(x, 3, 10, "carved_pumpkin[facing=south]");
+        }
         context.waitTicks(30);
+    }
+
+    private void bigPresent() {
+        present(0, 1, 3, 5, "red_concrete", "gold_block");
+        put(0, 1, 1, "chest[facing=south]");
+        put(1, 1, 1, "ender_chest[facing=south]");
+        put(-1, 1, 1, "chest[facing=south]");
+    }
+
+    private void fireworks(int count, int seed, double low, double high) {
+        java.util.Random random = new java.util.Random(seed);
+        int[][] colors = {{16711680, 16766720}, {9924863, 16777215}, {65407, 16777215}, {16766720, 16777215}, {3381759, 9924863}, {16737996, 16766720}};
+        String[] shapes = {"large_ball", "star", "burst", "large_ball"};
+        for (int i = 0; i < count; i++) {
+            int[] c = colors[i % colors.length];
+            double x = ox - 17 + 34.0 * (i + 0.5) / count + random.nextDouble() * 4 - 2, y = oy + low + random.nextDouble() * (high - low), z = oz - 26 - random.nextInt(14);
+            command(String.format(Locale.ROOT, "summon firework_rocket %.1f %.1f %.1f {LifeTime:0,Life:0,FireworksItem:{id:\"minecraft:firework_rocket\",count:1,components:{\"minecraft:fireworks\":{flight_duration:1b,explosions:[{shape:\"%s\",colors:[I;%d,%d],fade_colors:[I;%d],has_twinkle:0b,has_trail:1b},{shape:\"large_ball\",colors:[I;%d],has_trail:1b,has_twinkle:0b}]}}}}", x, y, z, shapes[i % shapes.length], c[0], c[1], c[1], c[0]));
+        }
+    }
+
+    private void number(int year, int x0, int y0, int z) {
+        String[][] font = {{"111", "101", "101", "101", "111"}, {"010", "110", "010", "010", "111"}, {"111", "001", "111", "100", "111"}, {"111", "001", "111", "001", "111"}, {"101", "101", "111", "001", "001"}, {"111", "100", "111", "001", "111"}, {"111", "100", "111", "101", "111"}, {"111", "001", "001", "001", "001"}, {"111", "101", "111", "101", "111"}, {"111", "101", "111", "001", "111"}};
+        String text = Integer.toString(year);
+        for (int d = 0; d < text.length(); d++) {
+            String[] glyph = font[text.charAt(d) - '0'];
+            for (int row = 0; row < 5; row++) {
+                for (int col = 0; col < 3; col++) {
+                    if (glyph[row].charAt(col) == '1') {
+                        int x = x0 + d * 8 + col * 2, y = y0 + (4 - row) * 2;
+                        fill(x, y, z, x + 1, y + 1, z, "glowstone");
+                    }
+                }
+            }
+        }
     }
 
     @Override
@@ -313,9 +252,9 @@ public class BrokkenTest implements FabricClientGameTest {
         this.context = context;
         context.getInput().resizeWindow(1080, 1920);
         context.runOnClient(mc -> {
-            mc.options.renderDistance().set(9);
-            mc.options.gamma().set(0.6);
-            mc.options.fov().set(75);
+            mc.options.renderDistance().set(8);
+            mc.options.gamma().set(0.35);
+            mc.options.fov().set(70);
         });
 
         try (TestSingleplayerContext world = context.worldBuilder().setUseConsistentSettings(false).adjustSettings(creator -> {
@@ -327,106 +266,129 @@ public class BrokkenTest implements FabricClientGameTest {
         }).create()) {
             this.world = world;
             command("gamerule send_command_feedback false");
-            command("effect give @p night_vision 1 0 true");
+            command("gamerule show_advancement_messages false");
+            command("gamerule max_block_modifications 200000");
             command("gamemode spectator @p");
-            command("time set 1500");
-            findHill();
+            command("time set 13400");
+            village();
 
-            scene("hill", () -> {
-                face(54, 5, 0, 8);
-                JsonObject natural = natural();
-                build();
-                int[][] views = {{52, 34, 0}, {36, 24, 0}, {40, 22, -10}, {30, 14, -6}};
-                for (int i = 0; i < views.length; i++) {
-                    face(views[i][0], views[i][1], views[i][2], 8);
-                    context.waitTicks(40);
-                    shot("hill_" + i + "_off");
-                    wurst("base-finder", natural);
-                    context.waitTicks(210);
-                    shot("hill_" + i + "_on");
-                    off("base-finder");
-                    if (i > 9) {
-                        wurst("base-finder", JsonParser.parseString("{\"Natural Blocks\":\"default\"}").getAsJsonObject());
-                        context.waitTicks(210);
-                        shot("hill_default");
-                        off("base-finder");
+            scene("present", () -> {
+                bigPresent();
+                context.waitTicks(60);
+                view(0, 3.5, 30, 0, 9, -8);
+                shot("wide_0");
+                view(5, 2.2, 21, 0, 7, -6);
+                shot("wide_1");
+                view(-5, 1.6, 14, 0, 4.2, 0);
+                shot("close_0");
+                view(4, 5, 12, 0, 3.6, 0);
+                shot("close_1");
+                view(0, 2, 11, 0, 4.4, 0);
+                shot("close_2");
+                command("weather rain");
+                context.waitTicks(140);
+                view(0, 3.5, 30, 0, 9, -8);
+                shot("snow_wide_0");
+                view(-5, 1.6, 14, 0, 4.2, 0);
+                shot("snow_close_0");
+                view(4, 5, 12, 0, 3.6, 0);
+                shot("snow_close_1");
+                command("weather clear");
+                context.waitTicks(140);
+                // the lid comes off and light shines out
+                fill(-5, 5, -4, 5, 10, 6, "air");
+                fill(-2, 0, -1, 2, 3, 3, "glowstone");
+                view(5, 9, 13, 0, 3.4, 0);
+                shot("open_0");
+                view(0, 7.5, 14, 0, 4, 0);
+                shot("open_1");
+                // the two mods
+                fill(-5, 0, -4, 5, 10, 6, "air");
+                present(-4, 1, 2, 4, "purple_concrete", "white_concrete");
+                present(4, 1, 2, 4, "black_concrete", "lime_concrete");
+                view(0, 4.5, 19, 0, 5.5, 0);
+                shot("two_0");
+                view(0, 3, 17, 0, 6.5, 0);
+                shot("two_1");
+                view(-6, 2, 12, -4, 4, 0);
+                shot("two_studio");
+                view(6, 2, 12, 4, 4, 0);
+                shot("two_client");
+            });
+
+            scene("power", () -> {
+                bigPresent();
+                context.waitTicks(60);
+                int[][] eyes = {{4, 5, 12}, {-5, 2, 14}, {0, 12, 26}};
+                for (int i = 0; i < eyes.length; i++) {
+                    view(eyes[i][0], eyes[i][1], eyes[i][2], 0, i == 2 ? 3 : 3.6, i == 2 ? -6 : 0);
+                    shot("chest_" + i + "_off");
+                    on("storage-esp", "mode", "Box", "shape-mode", "Both");
+                    context.waitTicks(20);
+                    shot("chest_" + i + "_on");
+                    off("storage-esp");
+                }
+                command("time set 6000");
+                on("xray");
+                context.waitTicks(80);
+                view(0, 6, 20, 0, -30, -10);
+                context.waitTicks(80);
+                shot("xray_0");
+                command("tp @p " + ox + " -20 " + oz + " 30 35");
+                context.waitTicks(120);
+                shot("xray_1");
+                command("tp @p " + ox + " -45 " + (oz + 20) + " 200 10");
+                context.waitTicks(80);
+                shot("xray_2");
+                off("xray");
+            });
+
+            scene("fight", () -> {
+                present(0, 1, 3, 5, "red_concrete", "gold_block");
+                command("gamemode creative @p");
+                command("item replace entity @p weapon.mainhand with netherite_sword[enchantments={sharpness:5}]");
+                command("item replace entity @p weapon.offhand with totem_of_undying");
+                int n = 0;
+                for (int[] c : new int[][]{{-2, 14}, {0, 13}, {2, 14}, {-4, 11}, {4, 11}, {-1, 10}, {2, 10}}) {
+                    command("summon zombie " + (ox + c[0] + 0.5) + " " + oy + " " + (oz + c[1] + 0.5) + " {Silent:1b,PersistenceRequired:1b,NoAI:" + (n++ < 3 ? 0 : 1) + "b,Rotation:[0f,0f],attributes:[{id:\"minecraft:max_health\",base:900},{id:\"minecraft:movement_speed\",base:0},{id:\"minecraft:knockback_resistance\",base:1}],Health:900f,equipment:{head:{id:\"minecraft:leather_helmet\",count:1,components:{\"minecraft:dyed_color\":13369344}},chest:{id:\"minecraft:leather_chestplate\",count:1,components:{\"minecraft:dyed_color\":13369344}}}}");
+                }
+                view(0, 0, 16.6, 0, 1.4, 12);
+                context.waitTicks(260);
+                shot("fight_off");
+                on("kill-aura", "entities", "zombie", "attack-when-holding", "All", "max-targets", "3", "rotate", "None");
+                for (int i = 0; i < 10; i++) {
+                    context.waitTicks(7);
+                    shot("fight_" + i);
+                }
+                off("kill-aura");
+            });
+
+            scene("year", () -> {
+                fill(-5, 0, -4, 5, 10, 6, "air");
+                number(2027, -15, 27, -20);
+                command("time set 18000");
+                context.waitTicks(60);
+                double[][] eyes = {{0, 2, 31, 0, 17, -14}, {0, 1.5, 28, 0, 20, -16}, {6, 2, 30, 0, 17, -14}};
+                for (int i = 0; i < eyes.length; i++) {
+                    double[] e = eyes[i];
+                    view(e[0], e[1], e[2], e[3], e[4], e[5]);
+                    shot("year_" + i + "_plain");
+                    for (int j = 0; j < 3; j++) {
+                        fireworks(6, 10 * i + j, 24, 48);
+                        context.waitTicks(7);
+                        fireworks(5, 100 + 10 * i + j, 20, 50);
+                        context.waitTicks(6 + j * 2);
+                        shot("year_" + i + "_" + j);
+                        context.waitTicks(30);
                     }
                 }
-            });
-
-            scene("tunnels", () -> {
-                face(54, 5, 0, 8);
-                JsonObject natural = natural();
-                build();
-                dig();
-                int[][] views = {{52, 34, 0}, {46, 40, 26}, {58, 24, -16}};
-                for (int i = 0; i < views.length; i++) {
-                    face(views[i][0], views[i][1], views[i][2], -6);
-                    shot("tunnel_" + i + "_off");
-                    on("tunnel-esp", "height", "2");
-                    context.waitTicks(60);
-                    shot("tunnel_" + i + "_on");
-                    wurst("base-finder", natural);
-                    context.waitTicks(210);
-                    shot("tunnel_" + i + "_both");
-                    off("base-finder");
-                    off("tunnel-esp");
-                }
-            });
-
-            scene("freecam", () -> {
-                face(54, 5, 0, 8);
-                build();
-                command("gamerule show_advancement_messages false");
-                command("gamerule announce_advancements false");
-                command("gamemode creative @p");
-                for (String slot : List.of("head:helmet", "chest:chestplate", "legs:leggings", "feet:boots")) {
-                    String[] part = slot.split(":");
-                    command("item replace entity @p armor." + part[0] + " with netherite_" + part[1]);
-                }
-                command("item replace entity @p weapon.mainhand with netherite_pickaxe");
-                double[][] spots = {{34, 0}, {28, -4}, {40, 4}};
-                for (int i = 0; i < spots.length; i++) {
-                    double px = hx + dx * spots[i][0] + dz * spots[i][1] + 0.5, pz = hz + dz * spots[i][0] + dx * spots[i][1] + 0.5;
-                    double py = ground((int) Math.floor(px), (int) Math.floor(pz));
-                    look(px, py, pz, hx, baseY + 8, hz);
-                    context.waitTicks(i == 0 ? 280 : 20);
-                    on("freecam");
-                    camera(px + dx * 6 + dz * 1.6, py + 3.4, pz + dz * 6 + dx * 1.6, hx, baseY + 9, hz);
-                    shot("cam_out_" + i + "_a");
-                    camera(px + dx * 9 - dz * 2, py + 7, pz + dz * 9 - dx * 2, hx, baseY + 5, hz);
-                    shot("cam_out_" + i + "_b");
-                    if (i < spots.length - 1) off("freecam");
-                }
-                context.runOnClient(mc -> mc.options.fov().set(90));
-                double[][] inside = {{6, 3.6, 4.6, -3, 1.2, -4}, {-6, 3.8, 3, 4, 1, -4}, {0.5, 3.4, 5.2, 0.5, 1.8, -5}, {-5.5, 4.4, 4.5, 5, 0.6, -1}};
-                for (int i = 0; i < inside.length; i++) {
-                    double[] v = inside[i];
-                    camera(hx + v[0], baseY + v[1], hz + v[2], hx + v[3], baseY + v[4], hz + v[5]);
-                    context.waitTicks(40);
-                    shot("cam_in_" + i);
-                }
-                context.runOnClient(mc -> mc.options.fov().set(75));
-            });
-
-            scene("chunks", () -> {
-                int cx = hx + 1200, cz = hz + 400;
-                for (int i = 0; i < 40 && ground(cx, cz) < 68; i++) cx += 200;
-                int g = ground(cx, cz);
-                context.runOnClient(mc -> mc.options.renderDistance().set(5));
-                look(cx, g + 60, cz, cx + 60, g, cz);
-                context.waitTicks(300);
-                command("tp @p " + (cx + 3000) + " 160 " + cz);
-                context.waitTicks(400);
-                context.runOnClient(mc -> mc.options.renderDistance().set(15));
-                wurst("new-chunks", JsonParser.parseString("{\"Altitude\":" + Math.min(g + 6, 320) + ",\"Opacity\":0.5,\"Style\":\"Square\"}").getAsJsonObject());
-                double[][] views = {{-70, 75, 0}, {-30, 110, 0}, {-90, 55, 40}};
-                for (int i = 0; i < views.length; i++) {
-                    double[] v = views[i];
-                    look(cx + v[0], g + v[1], cz + v[2], cx + 60, g, cz);
-                    context.waitTicks(i == 0 ? 900 : 200);
-                    shot("chunks_" + i);
-                }
+                present(0, 1, 3, 5, "red_concrete", "gold_block");
+                view(0, 1.5, 28, 0, 16, -10);
+                fireworks(6, 50, 24, 48);
+                context.waitTicks(7);
+                fireworks(5, 51, 20, 50);
+                context.waitTicks(7);
+                shot("year_present");
             });
         }
     }
