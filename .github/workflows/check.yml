@@ -1,0 +1,14 @@
+name: mac check
+on: { push: { branches: [installer-check] } }
+jobs:
+  check:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          unzip -q app.zip; codesign --verify --deep --strict --verbose=2 "Brokken Client Installer.app" && echo SIGN-OK
+          codesign -dv "Brokken Client Installer.app" 2>&1 | grep -E "Signature|Format|Sealed"
+          mkdir -p "$HOME/Library/Application Support/minecraft"; echo '{"profiles":{}}' > "$HOME/Library/Application Support/minecraft/launcher_profiles.json"
+          "Brokken Client Installer.app/Contents/MacOS/installer" --install "$HOME/Library/Application Support/minecraft"; ls "$HOME/Library/Application Support/minecraft/mods"
+          open "Brokken Client Installer.app"; sleep 8; pgrep -fl MacOS/installer && echo RUNS-OK
+          spctl -a -vv "Brokken Client Installer.app" 2>&1 || true
